@@ -68,12 +68,25 @@ function stockCardLabel(card) {
     : card.name;
 }
 
-function stockReadingComplete() {
-  return placedCards.length === SPREADS['stock-monthly'].slots.length &&
-    placedCards.every(card => card.classList.contains('revealed'));
+function stockPlacedCards() {
+  return placedCards.filter(card => card.isConnected && card._cardData?.stockRole);
 }
 
-function openStockFan(role) {
+function stockReadingComplete() {
+  const cards = stockPlacedCards();
+  return cards.length === SPREADS['stock-monthly'].slots.length &&
+    cards.every(card => card.classList.contains('revealed'));
+}
+
+function openStockFan(resetScale = true) {
+  const placed = stockPlacedCards();
+  const decision = placed[0];
+  if (decision && (!decision.classList.contains('revealed') || placed.length === SPREADS['stock-monthly'].slots.length)) {
+    closeFan();
+    fanControls.classList.add('active');
+    return;
+  }
+  const role = decision ? 'trend' : 'decision';
   const deck = deckList.find(deck => deck.exclusiveSpread === currentDeck._exclusiveSpread);
   const cards = deck._cards.filter(card => card.stockRole === role);
   currentDeck = Object.assign(cards, {
@@ -81,7 +94,7 @@ function openStockFan(role) {
     _aspectRatio: currentDeck._aspectRatio,
     _exclusiveSpread: currentDeck._exclusiveSpread,
   });
-  openFan();
+  openFan(resetScale);
 }
 const recordTabs = document.createElement('div');
 recordTabs.className = 'record-category-tabs';
@@ -187,6 +200,10 @@ for (const [key, name] of [['', '自由摆牌'], ...Object.entries(SPREADS).filt
   button.onclick = () => {
     if ((currentDeck._exclusiveSpread && currentDeck._exclusiveSpread !== key) ||
         (key === 'stock-monthly' && currentDeck._exclusiveSpread !== key)) return;
+    if (currentDeck._exclusiveSpread) {
+      spreadDrawer.classList.remove('open');
+      return;
+    }
     if (key === 'seasons' && !SEASON_GROUPS.every(group => (seasonSource || currentDeck).some(c => tarotGroup(c) === group))) {
       alert('四季牌阵需要完整塔罗牌组，请先在牌盒选择维特塔罗或主题塔罗。');
       return;
@@ -200,7 +217,7 @@ for (const [key, name] of [['', '自由摆牌'], ...Object.entries(SPREADS).filt
     } else if (wasSeasons && seasonSource) {
       currentDeck = seasonSource; seasonSource = null; openFan();
     }
-    placedCards.forEach(card => delete card.dataset.spreadSlot);
+    placedCards.filter(card => !card._cardData?.stockRole).forEach(card => delete card.dataset.spreadSlot);
     spreadDrawer.classList.remove('open');
     renderSpread();
     if (activeSpread) placedCards.forEach(card => snapToSpread(card, true));
@@ -253,6 +270,7 @@ function renderSpread() {
   });
   spreadDrawer.querySelector('.spread-help').hidden = !!exclusive;
   if (!activeSpread) return;
+  const spreadCards = placedCards.filter(card => card.isConnected && cardFitsActiveSpread(card));
   const g = spreadGeometry();
   spreadSlots().forEach(([label, x, y], index) => {
     const slot = document.createElement('div');
@@ -269,19 +287,19 @@ function renderSpread() {
       slot.onclick = () => selectSeasonSlot(index);
       slot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectSeasonSlot(index); } };
     }
-    if (placedCards.some(c => c.isConnected && c.dataset.spreadSlot === String(index))) slot.classList.add('occupied');
+    if (spreadCards.some(c => c.dataset.spreadSlot === String(index))) slot.classList.add('occupied');
     spreadLayer.append(slot);
   });
   if (activeSpread === 'stock-monthly') {
     const controls = document.createElement('div');
     controls.className = 'stock-draw-status';
     controls.style.top = `${g.top + g.height * .66 + g.cardHeight / 2 + 29}px`;
-    const decision = placedCards[0];
+    const decision = spreadCards[0];
     controls.setAttribute('role', 'status');
     controls.textContent = !decision ? '从扇形牌堆拖出决策牌'
       : !decision.classList.contains('revealed') ? '点击翻开决策牌'
-      : placedCards.length < SPREADS['stock-monthly'].slots.length
-        ? `从扇形牌堆拖出${SPREADS['stock-monthly'].slots[placedCards.length][0]}趋势牌`
+      : spreadCards.length < SPREADS['stock-monthly'].slots.length
+        ? `从扇形牌堆拖出${SPREADS['stock-monthly'].slots[spreadCards.length][0]}趋势牌`
         : stockReadingComplete() ? '点击「记录」保存本次牌阵' : '点击翻开趋势牌';
     spreadLayer.append(controls);
   }
@@ -303,13 +321,17 @@ function renderSpread() {
     spreadLayer.append(swap);
   }
 }
+function cardFitsActiveSpread(card) {
+  return Boolean(card._cardData?.stockRole) === (activeSpread === 'stock-monthly');
+}
 function snapToSpread(card, force = false, desiredSlot) {
-  if (!activeSpread || !card?.isConnected) return;
-  if (activeSpread === 'stock-monthly' && (!force || desiredSlot === undefined || !card._cardData?.stockRole)) return;
+  if (!activeSpread || !card?.isConnected || !cardFitsActiveSpread(card)) return;
+  if (activeSpread === 'stock-monthly' && (!force || desiredSlot === undefined)) return;
   const rect = card.getBoundingClientRect();
   const slots = [...spreadLayer.querySelectorAll('.spread-slot')].map(el => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ el }) => activeSpread !== 'seasons' || SEASON_GROUPS[Number(el.dataset.slot)] === tarotGroup(card._cardData))
-    .filter(({ el }) => !placedCards.some(c => c !== card && c.isConnected && c.dataset.spreadSlot === el.dataset.slot));
+    .filter(({ el }) => !placedCards.some(c => c !== card && c.isConnected &&
+      cardFitsActiveSpread(c) && c.dataset.spreadSlot === el.dataset.slot));
   slots.sort((a, b) => Math.hypot(a.r.x + a.r.width / 2 - rect.x - rect.width / 2, a.r.y + a.r.height / 2 - rect.y - rect.height / 2) - Math.hypot(b.r.x + b.r.width / 2 - rect.x - rect.width / 2, b.r.y + b.r.height / 2 - rect.y - rect.height / 2));
   const target = desiredSlot !== undefined ? slots.find(s => s.el.dataset.slot === String(desiredSlot)) : slots[0];
   if (!target) { delete card.dataset.spreadSlot; renderSpread(); return; }
@@ -335,17 +357,18 @@ window.addEventListener('resize', () => {
 function captureSpread() {
   const g = spreadGeometry();
   const slots = activeSpread ? spreadSlots() : [];
-  return { type: activeSpread, lenormandMode: currentDeck._lenormandMode || undefined, slots, slotWidth: g.cardWidth / g.width, slotHeight: g.cardHeight / g.height, swapped: activeSpread === 'inspiration' && inspirationSwapped, aspect: g.width / g.height, cards: placedCards.filter(c => c.isConnected).map(c => {
+  const cards = activeSpread === 'stock-monthly' ? stockPlacedCards() : placedCards.filter(c => c.isConnected);
+  return { type: activeSpread, lenormandMode: currentDeck._lenormandMode || undefined, slots, slotWidth: g.cardWidth / g.width, slotHeight: g.cardHeight / g.height, swapped: activeSpread === 'inspiration' && inspirationSwapped, aspect: g.width / g.height, cards: cards.map(c => {
     const r = c.getBoundingClientRect();
     const ratio = Number(c.style.getPropertyValue('--card-image-ratio')) || 2 / 3;
-    const slot = c.dataset.spreadSlot === undefined ? null : slots[Number(c.dataset.spreadSlot)];
+    const slot = cardFitsActiveSpread(c) ? slots[Number(c.dataset.spreadSlot)] : undefined;
     const width = slot ? Math.min(g.cardWidth, g.cardHeight * ratio) : r.width / (fanScale || 1);
     const height = width / ratio;
     const centerX = slot ? g.left + slot[1] * g.width : r.x + r.width / 2;
     const centerY = slot ? g.top + slot[2] * g.height : r.y + r.height / 2;
     const copy = c.cloneNode(true);
     copy.querySelectorAll('.card-image-status').forEach(status => status.remove());
-    return { data: c._cardData, reversed: c.dataset.reversed === 'true', revealed: c.classList.contains('revealed'), slot: c.dataset.spreadSlot, html: copy.innerHTML, className: c.className, ratio: c.style.getPropertyValue('--card-image-ratio'), x: (centerX - width / 2 - g.left) / g.width, y: (centerY - height / 2 - g.top) / g.height, w: width / g.width };
+    return { data: c._cardData, reversed: c.dataset.reversed === 'true', revealed: c.classList.contains('revealed'), slot: slot ? c.dataset.spreadSlot : undefined, html: copy.innerHTML, className: c.className, ratio: c.style.getPropertyValue('--card-image-ratio'), x: (centerX - width / 2 - g.left) / g.width, y: (centerY - height / 2 - g.top) / g.height, w: width / g.width };
   }) };
 }
 function showSpreadRecord(spread) {

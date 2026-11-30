@@ -14,6 +14,10 @@ async function checkStockSpread(browser, viewport, hasTouch) {
   const press = locator => hasTouch ? locator.tap() : locator.click();
   const id = name => page.locator(`#${name}`);
   const entry = name => page.locator('#deckGrid .drawer-item').filter({ hasText: name }).locator('.gem-label');
+  const chooseDeck = async name => {
+    await id('tabDeck').click();
+    await entry(name).click();
+  };
   const cards = page.locator('body > .stock-placement');
   const status = page.locator('.stock-draw-status');
   const touch = hasTouch ? await tab.context().newCDPSession(tab) : null;
@@ -53,10 +57,13 @@ async function checkStockSpread(browser, viewport, hasTouch) {
   }
 
   try {
+    const ordinaryCard = page.locator('body > .placed-card:not(.stock-placement)');
+    await page.evaluate(() => placeCardAt(currentDeck[0], 0, 12, 76));
     await press(id('tabSpread'));
     assert.equal(await page.locator('#drawerSpread [data-spread="stock-monthly"]').isVisible(), false);
-    await press(id('tabDeck'));
-    await press(entry('股市占卜牌'));
+    await chooseDeck('股市占卜牌');
+    assert.equal(await ordinaryCard.count(), 1);
+    assert.equal(await page.locator('.spread-slot.occupied').count(), 0);
     await press(id('tabSpread'));
     assert.deepEqual(await options.evaluateAll(buttons => buttons.map(button => button.dataset.spread)), ['stock-monthly']);
     await press(options.first());
@@ -90,6 +97,14 @@ async function checkStockSpread(browser, viewport, hasTouch) {
     assert.equal(decision.slot, 0);
     assert.equal(decision.revealed, false);
     assert.equal(await id('fanArea').isVisible(), false);
+    await chooseDeck('维特塔罗');
+    assert.deepEqual(await readCards(), [decision]);
+    assert.equal(await ordinaryCard.count(), 1);
+    assert.equal(await status.count(), 0);
+    assert.equal(await page.evaluate(() => captureSpread().cards.every(card => card.slot === undefined)), true);
+    await chooseDeck('股市占卜牌');
+    assert.deepEqual(await readCards(), [decision]);
+    assert.equal(await id('fanArea').isVisible(), false);
     await press(id('recordBtn'));
     assert.equal(await id('recordPage').isVisible(), false);
     await press(cards.first());
@@ -119,11 +134,13 @@ async function checkStockSpread(browser, viewport, hasTouch) {
     }
     await cards.nth(1).locator('.card-flipper').evaluate(flipper =>
       Promise.allSettled(flipper.getAnimations().map(animation => animation.finished)));
-    await press(cards.nth(1));
+    if (hasTouch) await cards.nth(1).press('Enter');
+    else await cards.nth(1).click();
     await id('cardZoom').waitFor({ state: 'visible' });
     await press(id('zoomClose'));
     await press(id('recordBtn'));
     assert.deepEqual(await page.locator('#rpStockMatch option').allTextContents(), ['请选择', '大体吻合', '部分吻合', '不吻合']);
+    assert.equal(await page.locator('#recordPage .placed-card').count(), 4);
     await id('rpStockMatch').selectOption('不吻合');
     await press(id('rpSave'));
     assert.deepEqual((await readCards()).map(card => card.number), drawn.map(card => card.number));
@@ -136,20 +153,21 @@ async function checkStockSpread(browser, viewport, hasTouch) {
     await id('rpStockMatch').selectOption('部分吻合');
     await press(id('rpSave'));
     assert.equal(await page.evaluate(() => loadRecords()[0].spread.stockMatch), '部分吻合');
-    await press(id('tabDeck'));
-    await press(entry('股市占卜牌'));
+    await chooseDeck('股市占卜牌');
     await dragFromFan();
-    await press(id('clearBtn'));
+    await id('clearBtn').click();
     assert.equal(await cards.count(), 0);
     assert.equal(await id('fanArea').isVisible(), true);
     await dragFromFan();
-    await press(id('tabDeck'));
-    await press(entry('维特塔罗'));
-    assert.equal(await cards.count(), 0);
+    const [nextDecision] = await readCards();
+    await chooseDeck('维特塔罗');
+    assert.deepEqual(await readCards(), [nextDecision]);
     assert.equal(await status.count(), 0);
     assert.equal(await page.evaluate(() => currentDeck.length), 78);
     await press(id('tabSpread'));
     assert.equal(await page.locator('#drawerSpread [data-spread="stock-monthly"]').isVisible(), false);
+    await press(id('clearBtn'));
+    assert.equal(await cards.count(), 0);
     assert.deepEqual(errors, []);
     console.log(`PASS ${viewport.width}×${viewport.height}: artwork, stock spread isolation, draw order, layout and record persistence`);
   } finally {

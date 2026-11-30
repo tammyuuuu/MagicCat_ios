@@ -107,14 +107,32 @@ const assert = require('node:assert/strict');
       await mode('classic').click();
       await page.click('#tabDeck');
       assert.equal(await page.evaluate(() => currentDeck.length), 36);
+      const classicCardId = await page.evaluate(() => {
+        const card = currentDeck.find(card => Number(card.number) === 36);
+        placeCardAt(card, currentDeck.indexOf(card), 30, 140);
+        placedCards[0].classList.add('revealed');
+        return card.id;
+      });
+      const classicCard = page.locator(`body > .placed-card[data-card-id="${classicCardId}"]`);
+      const classicPosition = await classicCard.boundingBox();
+      for (const deckName of ['维特塔罗', '小小奇遇雷诺曼']) {
+        await page.click('#tabDeck');
+        await page.locator('#deckGrid .drawer-item').filter({ hasText: deckName }).locator('.gem-label').click();
+        assert.equal(await classicCard.evaluate(card => card.classList.contains('revealed')), true);
+        assert.deepEqual(await classicCard.boundingBox(), classicPosition);
+      }
+      assert.equal(await page.evaluate(id => createFanCardEl(currentDeck.findIndex(card => card.id === id), 1) === null, classicCardId), true);
+      await page.click('#clearBtn');
+      assert.equal(await classicCard.count(), 0);
 
       for (const [modeName, total] of [['classic', 36], ['rana', 40]]) {
         if (modeName === 'rana') {
+          const classicIds = await page.locator('body > .placed-card').evaluateAll(cards => cards.map(card => card.dataset.cardId));
           await page.click('#tabDeck');
           await mode('rana').click();
           assert.equal(await mode('rana').getAttribute('aria-pressed'), 'true');
           assert.equal(await mode('classic').getAttribute('aria-pressed'), 'false');
-          assert.equal(await page.locator('body > .placed-card').count(), 0);
+          assert.deepEqual(await page.locator('body > .placed-card').evaluateAll(cards => cards.map(card => card.dataset.cardId)), classicIds);
           await page.click('#tabDeck');
         }
         assert.equal(await page.evaluate(() => currentDeck.length), total);
@@ -153,6 +171,12 @@ const assert = require('node:assert/strict');
           await page.click('#tabSpread');
         }
       }
+      await page.click('#tabDeck');
+      await mode('classic').click();
+      assert.equal(await page.evaluate(() => currentDeck.length), 36);
+      assert.deepEqual(await page.evaluate(() => placedCards.map(card => Number(card._cardData.number))), [40, 39, 38, 37]);
+      await mode('rana').click();
+      await page.click('#tabDeck');
       await page.evaluate(() => placedCards.slice(0, 4).forEach(el => el.classList.add('revealed')));
       await page.click('#recordBtn');
       await page.click('#rpSave');

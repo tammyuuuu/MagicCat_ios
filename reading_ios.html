@@ -2807,10 +2807,10 @@ function selectDeckAndOpen(deck, requestedMode = lenormandMode) {
     lenormandMode = nextMode;
     try { localStorage.setItem(LENORMAND_MODE_KEY, lenormandMode); } catch (_) {}
   }
-  if ((currentDeck._lenormandMode || null) !== nextMode || currentDeck._exclusiveSpread || nextSpread) {
-    clearDesktop(false);
-    drawnIds.clear();
-    closeCardZoom();
+  if (nextSpread) {
+    placedCards.forEach(card => {
+      if (!card._cardData?.stockRole) delete card.dataset.spreadSlot;
+    });
   }
   if (nextSpread || currentDeck._exclusiveSpread) {
     activeSpread = nextSpread || null;
@@ -2833,8 +2833,8 @@ function selectDeckAndOpen(deck, requestedMode = lenormandMode) {
   currentDeck._exclusiveSpread = nextSpread;
   fanControls.classList.toggle('stock-controls', !!nextSpread);
   if (typeof activeSpread !== 'undefined' && activeSpread === 'seasons') seasonDeckChosen();
-  if (nextSpread) openStockFan('decision');
-  else openFan();
+  if (nextSpread) openStockFan(false);
+  else openFan(false);
   if (typeof renderSpread === 'function') renderSpread();
 }
 
@@ -3042,14 +3042,16 @@ async function animateShuffle() {
 
 shuffleBtn.addEventListener('click', animateShuffle);
 
-function openFan() {
+function openFan(resetScale = true) {
   closeFan();
   fanArea.classList.add('active');
   fanControls.classList.add('active');
   currentDeck = shuffleDeck(currentDeck);
   rotationOffset = 0;
-  fanScale = 1;
-  placedCards.forEach(p => { if (p.isConnected) p.style.transform = 'scale(1)'; });
+  if (resetScale && fanScale !== 1) {
+    fanScale = 1;
+    placedCards.forEach(p => { if (p.isConnected) p.style.transform = 'scale(1)'; });
+  }
   présSelectedIdx = -1;
   _enterFromLeft = true;
   renderFanWindow();
@@ -3285,13 +3287,15 @@ function placeCardAt(card, globalIdx, posX, posY, sizeW, sizeH) {
   if (currentDeck[globalIdx] !== card || drawnIds.has(card.id)) return;
   let stockSlot;
   if (currentDeck._exclusiveSpread) {
-    stockSlot = placedCards.length;
+    const stockCards = stockPlacedCards();
+    stockSlot = stockCards.length;
     if (stockSlot === 0 ? card.stockRole !== 'decision'
       : stockSlot >= SPREADS['stock-monthly'].slots.length || card.stockRole !== 'trend' ||
-        !placedCards[0].classList.contains('revealed')) return;
+        !stockCards[0].classList.contains('revealed')) return;
   }
   if (typeof activeSpread !== 'undefined' && activeSpread === 'seasons' &&
-      placedCards.some(p => p.isConnected && p.dataset.spreadSlot === String(SEASON_GROUPS.indexOf(tarotGroup(card))))) {
+      placedCards.some(p => p.isConnected && cardFitsActiveSpread(p) &&
+        p.dataset.spreadSlot === String(SEASON_GROUPS.indexOf(tarotGroup(card))))) {
     showSpreadNotice('这个牌位已有卡牌，点击其他空的虚线框，切换分组后继续抽牌。');
     return;
   }
@@ -3301,7 +3305,7 @@ function placeCardAt(card, globalIdx, posX, posY, sizeW, sizeH) {
   drawnIds.add(card.id);
 
   placeCardWithFlip(card, globalIdx, posX, posY, isRev, sizeW, sizeH, stockSlot);
-  if (stockSlot === 0 || (stockSlot !== undefined && placedCards.length === SPREADS['stock-monthly'].slots.length)) {
+  if (stockSlot !== undefined && (stockSlot === 0 || stockSlot + 1 === SPREADS['stock-monthly'].slots.length)) {
     closeFan();
     fanControls.classList.add('active');
   }
@@ -3385,7 +3389,7 @@ function placeCardWithFlip(card, globalIdx, posX, posY, isReversed, sizeW, sizeH
       } else {
         placed.classList.add('revealed');
         placed.setAttribute('aria-label', stockCardLabel(card));
-        if (card.stockRole === 'decision') openStockFan('trend');
+        if (card.stockRole === 'decision' && currentDeck._exclusiveSpread) openStockFan(false);
         renderSpread();
       }
     };
@@ -3568,7 +3572,7 @@ function returnCardToFan(placed) {
   }
 }
 
-function clearDesktop(resetStockFan = true) {
+function clearDesktop() {
   // 桌面上的牌 → 放回扇形区
   placedCards.forEach(placed => {
     if (!currentDeck._exclusiveSpread) returnCardToFan(placed);
@@ -3583,7 +3587,7 @@ function clearDesktop(resetStockFan = true) {
   if (currentDeck._exclusiveSpread) {
     drawnIds.clear();
     closeCardZoom();
-    if (resetStockFan) openStockFan('decision');
+    openStockFan();
     renderSpread();
   }
 }
