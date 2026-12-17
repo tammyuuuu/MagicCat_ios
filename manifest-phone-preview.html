@@ -12,13 +12,19 @@ iframe{display:block;width:393px;height:852px;border:0;border-radius:26px;backgr
 </style>
 </head>
 <body>
-<p>手机交互预览 · 393 × 852<br>点击右侧星芒进入「心念」，月亮进入「心境」</p>
+<p>手机交互预览 · 393 × 852<br>星夜紫晶 · 点击星星进入「心念」，月亮进入「心境」</p>
 <iframe src="./manifest_ios.html" title="显化网站手机交互预览"></iframe>
 <script>
 const previewParams=new URLSearchParams(location.search);
 document.querySelector('iframe').addEventListener('load',event=>{
   const win=event.target.contentWindow;
+  if(!win.MysticAltar)return;
+  if(previewParams.get('theme')==='mystic')win.document.body.removeAttribute('data-theme');
   if(previewParams.get('theme')==='light')win.document.body.dataset.theme='dopamine';
+  if(win.MysticAltar.active)queueMicrotask(()=>{
+    if(previewParams.get('view')==='bottles')win.document.querySelector('.ms-bottle .ms-object').click();
+    if(previewParams.get('view')==='wish')win.document.querySelector('#mysticLetter').click();
+  });
   if(previewParams.get('view')==='xinnian')win.setRitualMode('abundance');
   if(previewParams.get('view')==='xinjing')win.setRitualMode('love');
   if(previewParams.get('filters')==='1')win.document.querySelector('[data-l-action="filters"]')?.click();

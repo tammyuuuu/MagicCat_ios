@@ -34,9 +34,12 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; ch
     assert.ok(cached.includes('/love_v01.js'));
     assert.ok(cached.includes('/love_library.css'));
     assert.ok(!cached.includes('/abundance_core.js'));
-    // Artwork is cached on visit or by an optional offline pack, not core install.
+    // The fixed altar pieces are UI resources, available even before opening the picker.
+    assert.equal(cached.filter(path=>decodeURI(path).startsWith('/图片/星夜紫晶/')).length,37);
     for(const name of ['reading_ios.html','bird_ios.html','wish_ios.html','manifest_ios.html'])
       await page.goto(origin+'/'+name,{waitUntil:'networkidle'});
+    await page.evaluate(()=>localStorage.setItem('magiccat_reading_theme','parchment'));
+    await page.reload();
     await page.click('#intentionTab');await page.fill('#intentionInput','离线也能继续的愿望');await page.click('#wishGenerateBtn');
     await page.click('#abundanceModeBtn');await page.locator('.xn-inline-add').first().click();
     await page.click('#loveModeBtn');await page.locator('[data-l-action=altar]').first().click();
@@ -65,6 +68,79 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; ch
     await page.locator('#recGrid .mind-record-main').first().click();
     assert.equal(await page.locator('[data-altar-token]').count(),2);
     for(const [key,value]of Object.entries(historical))assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),value);
+    const previous=await page.evaluate(()=>localStorage.getItem('manifest_altar_mind_v1'));
+    const legacy=await page.evaluate(()=>loadRecords()[0]);
+    await page.evaluate(()=>localStorage.setItem('magiccat_reading_theme','mystic'));
+    await page.reload();
+    const state=()=>page.evaluate(()=>MysticAltar.layout('test').mind);
+    const slot=k=>page.click('.ms-'+k+' .ms-object');
+    const edit=k=>page.click('.ms-'+k+' .ms-name');
+    const saveWish=async text=>{
+      await page.click('#mysticLetter');
+      await page.fill('#mysticSheet textarea',text);
+      await page.click('#mysticSheet .ms-primary');
+    };
+    assert.equal((await state()).wish.text,'离线也能继续的愿望');
+    await page.click('#altarClearBtn');
+    await page.click('.ms-question .ms-primary');
+    await page.click('#activateBtn');
+    assert.ok(await page.locator('.ms-lit').count());
+    await page.click('#activateBtn');
+    const positions=()=>page.evaluate(()=>[...document.querySelectorAll('#mysticLetter,.ms-slot,#activateBtn')].map(el=>el.getBoundingClientRect().toJSON()));
+    const empty=await positions();
+    await saveWish('自由时间'.repeat(100));
+    assert.deepEqual(await positions(),empty);
+    assert.ok(await page.locator('#mysticLetter span').evaluate(el=>{
+      const text=el.getBoundingClientRect(), paper=el.parentNode.getBoundingClientRect();
+      const style=getComputedStyle(el);
+      return Math.abs(text.left+text.width/2-paper.left-paper.width/2)<1 &&
+        text.height<=paper.height*.56 && style.textAlign==='center' &&
+        style.borderBottomWidth==='0px' && parseFloat(style.fontSize)>=15;
+    }));
+    await page.click('#mysticLetter');
+    assert.equal(await page.inputValue('#mysticSheet textarea'),'自由时间'.repeat(100));
+    await page.click('#mysticSheet header button');
+    assert.equal((await state()).bottle,null);
+    await slot('bottle');
+    assert.equal(await page.locator('.ms-potions img').count(),6);
+    await page.evaluate(()=>Promise.all([...document.querySelectorAll('.ms-potions img')].map(img=>img.decode())));
+    await page.click('.ms-potions button:first-child');
+    assert.equal((await state()).wish.text,'自由时间'.repeat(100));
+    await saveWish('独立的愿望');
+    assert.equal((await state()).bottle,'heart');
+    await slot('crystals');
+    for(const i of [4,1])await page.click('.ms-gems button:nth-child('+i+')');
+    await page.click('#mysticSheet .ms-primary');
+    await slot('affirmations');await page.locator('.xn-inline-add').first().click();
+    await edit('affirmations');await page.click('#mysticSheet .ms-primary');
+    await page.locator('.xn-inline-add').nth(1).click();
+    await slot('sats');await page.locator('.xn-inline-add').nth(1).click();
+    const chosen=await state();
+    assert.deepEqual(chosen.crystals,['crystal4','crystal1']);
+    assert.equal(chosen.affirmations.length,2);
+    for(const kind of ['affirmations','sats']){
+      await slot(kind);
+      assert.ok(await page.isVisible('#loveImmersion'));
+      if(kind==='affirmations'){
+        await page.click('[data-l-action=affirmation-next]');
+        assert.equal(await page.textContent('#satsFocusText'),chosen.affirmations[0].text);
+      }
+      await page.click('[data-l-action=end]');
+      assert.ok(await page.isVisible('#mysticScene'));
+    }
+    await page.click('#manifestRecordBtn');await page.click('#layoutSaveConfirm');
+    await page.click('#altarClearBtn');await page.click('.ms-question .ms-primary');await page.reload();
+    await page.click('#recTab');
+    assert.ok(await page.isVisible('#mysticSheet[data-panel=records]'));
+    await page.locator('.ms-history .ms-view').first().click();
+    await page.click('#mysticSheet footer .ms-primary');
+    assert.deepEqual(await state(),{...chosen,topic:'自我实现'});
+    await slot('bottle');await page.click('#mysticSheet footer button');
+    assert.equal((await state()).wish.text,'独立的愿望');
+    await page.evaluate(r=>restoreLayout(r),legacy);
+    assert.equal((await state()).wish.text,'离线也能继续的愿望');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('manifest_altar_mind_v1')),previous);
+    assert.deepEqual(await page.evaluate(()=>loadRecords()[1]),legacy);
     for(const name of ['reading_ios.html','bird_ios.html','wish_ios.html','manifest_ios.html']){
       await page.goto(origin+'/'+name);assert.ok(await page.locator('body').count());
     }

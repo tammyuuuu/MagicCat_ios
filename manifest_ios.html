@@ -2091,6 +2091,7 @@ body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-off
 <script src="pwa.js" defer></script>
 <link rel="stylesheet" href="love_library.css">
 <link rel="stylesheet" href="altar_mind.css">
+<link rel="stylesheet" href="mystic_altar.css">
 </head>
 <body data-world="west">
 <script>
@@ -2117,6 +2118,15 @@ body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-off
 
 <!-- 桌面 -->
 <div id="desktop"></div>
+
+<main id="mysticScene" aria-label="星夜紫晶">
+  <button id="mysticLetter" type="button"><span></span></button>
+  <section id="mysticCircle" aria-label="显化魔法阵">
+    <div class="ms-orbit"></div>
+  </section>
+  <div id="msTools" role="group" aria-label="布置操作"></div>
+</main>
+<dialog id="mysticSheet" aria-labelledby="msTitle"></dialog>
 
 <!-- 显化圆阵 -->
 <div id="altar">
@@ -2755,6 +2765,7 @@ function updateCount() {
 // ============================================================
 const altarClearBtn = document.getElementById('altarClearBtn');
 altarClearBtn.addEventListener('click', () => {
+  if (window.MysticAltar?.active) return MysticAltar.clear();
   if (altarItems.length === 0 && !window.AltarMind?.hasContent()) { showToast('✦ 圆阵空空如也'); return; }
   const n = altarItems.length;
   altarItems.forEach(a => a.el.remove());
@@ -2775,6 +2786,7 @@ const energyBurst = document.getElementById('energyBurst');
 
 activateBtn.addEventListener('click', () => {
   if (currentRitualMode !== 'free') { setRitualMode('free'); return; }
+  if (window.MysticAltar?.active) return MysticAltar.toggle();
   if (altarItems.length === 0) {
     showToast('✦ 圆阵空空如也，请先放入物品');
     return;
@@ -2890,10 +2902,21 @@ let _captureDataUrl = null;
 let _viewingRecordId = null;
 
 function loadRecords() {
-  try { return JSON.parse(localStorage.getItem(RECORDS_KEY)) || []; } catch (e) { return []; }
+  try {
+    const rows = JSON.parse(localStorage.getItem(RECORDS_KEY));
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) { return []; }
 }
 function persistRecords(records) {
-  try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); } catch (e) { alert('保存失败：存储空间不足'); }
+  try {
+    if (window.MysticAltar?.active && !Array.isArray(JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]'))) throw Error();
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+    return true;
+  } catch (e) {
+    if (window.MysticAltar?.active) MysticAltar.ask('未能保存','请检查本机空间和历史记录，原数据已保留。');
+    else alert('保存失败：存储空间不足');
+    return false;
+  }
 }
 
 // —— 记录按钮 → 保存当前布置（对齐 web，不再截图） ——
@@ -2908,6 +2931,7 @@ function closeLayoutSaveDialog() {
 }
 
 function serializeCurrentLayout(name) {
+  if (window.MysticAltar?.active) return MysticAltar.layout(name);
   const aw = Math.max(1, altar.offsetWidth);
   const ah = Math.max(1, altar.offsetHeight);
   return {
@@ -2940,6 +2964,8 @@ function clearAltarForRestore() {
 }
 
 function restoreLayout(layout) {
+  if (window.MysticAltar?.active) return MysticAltar.restore(layout);
+  if (layout.mysticVersion) layout = MysticAltar.forLegacy(layout);
   clearAltarForRestore();
   const aw = Math.max(1, altar.offsetWidth);
   const ah = Math.max(1, altar.offsetHeight);
@@ -2981,8 +3007,10 @@ function restoreLayout(layout) {
 }
 
 manifestRecordBtn.addEventListener('click', () => {
-  if (!altarItems.length && !window.AltarMind?.hasContent()) { showToast('✦ 圆阵空空如也，请先放入物品'); return; }
-  layoutNameInput.value = window.AltarMind?.get().topic || '自我实现';
+  const mystic = window.MysticAltar?.active;
+  if (!mystic && !altarItems.length && !window.AltarMind?.hasContent()) { showToast('✦ 圆阵空空如也，请先放入物品'); return; }
+  layoutNameInput.value = (mystic ? MysticAltar.topic : window.AltarMind?.get().topic) || '自我实现';
+  if (mystic) document.querySelectorAll('[data-wish-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wishTopic===layoutNameInput.value)));
   layoutSaveDialog.classList.add('open');
   layoutSaveDialog.setAttribute('aria-hidden', 'false');
   setTimeout(() => { layoutNameInput.focus(); layoutNameInput.select(); }, 0);
@@ -2992,12 +3020,13 @@ layoutSaveConfirm.addEventListener('click', () => {
   const topic = layoutNameInput.value.trim();
   const name = '我的愿望 · ' + topic;
   if (!topic) { layoutNameInput.focus(); return; }
-  window.AltarMind?.setTheme(topic);
+  if (window.MysticAltar?.active) MysticAltar.topic = topic;
+  else window.AltarMind?.setTheme(topic);
   const records = loadRecords();
   records.unshift(serializeCurrentLayout(name));
-  persistRecords(records);
+  if (!persistRecords(records)) return;
   closeLayoutSaveDialog();
-  renderRecords();
+  if (!window.MysticAltar?.active) renderRecords();
   showToast(`✦ 已保存「${name}」`);
 });
 document.querySelectorAll('[data-wish-topic]').forEach(button=>button.addEventListener('click',()=>{layoutNameInput.value=button.dataset.wishTopic;document.querySelectorAll('[data-wish-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));}));
@@ -3098,7 +3127,10 @@ function openRecordPage(record) {
   if (record) {
     _viewingRecordId = record.id;
     rpTitle.textContent = '✦ 记 录 详 情 ✦';
-    rpPhoto.innerHTML = `<img src="${record.img}" alt="记录">`;
+    const photo = new Image();
+    photo.alt = '记录';
+    photo.src = record.img;
+    rpPhoto.replaceChildren(photo);
     rpQuestion.value = record.question || '';
     rpInterp.value = record.interp || '';
     rpSave.textContent = '更新';
@@ -3140,17 +3172,17 @@ rpSave.addEventListener('click', () => {
       question, interp, ts: Date.now(),
     });
   }
-  persistRecords(records);
-  renderRecords();
+  if (!persistRecords(records) && window.MysticAltar?.active) return;
+  if (!window.MysticAltar?.active) renderRecords();
   closeRecordPage();
 });
 
-rpDelete.addEventListener('click', () => {
+rpDelete.addEventListener('click', async () => {
   if (!_viewingRecordId) return;
-  if (!confirm('确定删除这条记录？')) return;
+  if (window.MysticAltar?.active ? !await MysticAltar.ask('删除这条记录？','删除后无法恢复。','删除') : !confirm('确定删除这条记录？')) return;
   const records = loadRecords().filter(r => r.id !== _viewingRecordId);
-  persistRecords(records);
-  renderRecords();
+  if (!persistRecords(records) && window.MysticAltar?.active) return;
+  if (!window.MysticAltar?.active) renderRecords();
   closeRecordPage();
 });
 
@@ -3160,6 +3192,7 @@ rpCancel.addEventListener('click', closeRecordPage);
 const recDrawer = document.getElementById('recordDrawer');
 const recTab = document.getElementById('recTab');
 recTab.addEventListener('click', () => {
+  if (window.MysticAltar?.active) return MysticAltar.records();
   divDrawer.classList.remove('open');
   divDrawer.classList.add('closed');
   setIntentionPanel(false);
@@ -3224,6 +3257,7 @@ updateCount();
    【iOS 移植补丁】覆盖 setRitualMode：底部中央按钮 = 仪式模式返回
    ============================================================ */
 function setRitualMode(mode) {
+  if (mode === 'free') window.MysticAltar?.cancelEdit();
   currentRitualMode = mode;
   document.body.classList.toggle('ritual-special', mode !== 'free');
   document.body.classList.toggle('mode-love', mode === 'love' || mode === 'abundance');
@@ -3235,7 +3269,7 @@ function setRitualMode(mode) {
   if (typeof divDrawer !== 'undefined') { divDrawer.classList.remove('open'); divDrawer.classList.add('closed'); }
   if (typeof recDrawer !== 'undefined') { recDrawer.classList.remove('open'); recDrawer.classList.add('closed'); }
   var btnText = activateBtn.querySelector('.btn-text');
-  if (mode === 'free') { btnText.textContent = isActivated ? '显 化 中' : '显 化'; }
+  if (mode === 'free') { btnText.textContent = window.MysticAltar?.active ? MysticAltar.label : isActivated ? '显 化 中' : '显 化'; }
   else { btnText.textContent = mode === 'abundance' ? '离开心念' : '离开心境'; }
   if (mode === 'abundance') { setActiveRitualView(lovePreview); window.LoveV01.enter('affirmations'); }
   else if (mode === 'love') { setActiveRitualView(lovePreview); window.LoveV01.enter('sats'); }
@@ -3315,7 +3349,10 @@ exitOverlaysForRitual();
 <link rel="stylesheet" href="reading_wallpapers.css">
 <script src="reading_wallpapers.js"></script>
 <link rel="stylesheet" href="offline-library.css">
+<link rel="stylesheet" href="mystic_pages.css">
 <script src="offline-library.js"></script>
 <script src="altar_mind.js"></script>
+<script src="mystic_ritual.js"></script>
+<script src="mystic_altar.js"></script>
 </body>
 </html>
