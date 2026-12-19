@@ -14,22 +14,40 @@
 </head>
 <body>
   <iframe id="phone" title="魔法猫手机页面" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+  <script src="last_visit.js"></script>
   <script>
-    const pages = new Set(['reading_ios.html', 'manifest_ios.html', 'bird_ios.html', 'wish_ios.html']);
-    const requested = new URL(new URLSearchParams(location.search).get('page') || 'reading_ios.html', location.href);
     const frame = document.getElementById('phone');
-    const valid = requested.origin === location.origin && requested.pathname.slice(0, requested.pathname.lastIndexOf('/') + 1) === location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1) && pages.has(requested.pathname.split('/').pop());
-    frame.src = valid ? requested.href : './reading_ios.html';
-    frame.addEventListener('load', () => {
-      try {
-        document.title = frame.contentDocument.title || '魔法猫';
-        const current = new URL(frame.contentWindow.location.href);
-        if (pages.has(current.pathname.split('/').pop())) {
-          const next = new URL(location.href);
-          next.searchParams.set('page', current.pathname.split('/').pop() + current.search + current.hash);
-          history.replaceState(null, '', next);
-        }
-      } catch (_) {}
+    const request = new URLSearchParams(location.search).get('page');
+    const requested = MagicVisit.clean(request);
+    const saved = MagicVisit.last();
+    const defaultEntry = !requested || requested.href === new URL('reading_ios.html', location.href).href;
+    // File URLs cannot reliably replace their query. Keep a tab-specific
+    // resume target without changing the user's daily preview address.
+    const fileShell = location.protocol === 'file:';
+    const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    const sessionKey = 'magiccat:phone-route';
+    let resumed = null;
+    if (fileShell && reload) {
+      try { resumed = MagicVisit.clean(sessionStorage.getItem(sessionKey)) || saved; } catch (_) {}
+    }
+    const start = resumed || (defaultEntry ? saved || requested : requested);
+    const fresh = !resumed && new URLSearchParams(location.search).has('fromPage');
+    frame.src = ((fresh && requested ? requested : start) || new URL('reading_ios.html', location.href)).href;
+    window.addEventListener('message', event => {
+      if (event.source !== frame.contentWindow) return;
+      if (event.origin !== location.origin && !(fileShell && event.origin === 'null')) return;
+      const current = MagicVisit.clean(event.data?.magiccatVisit);
+      if (!current) return;
+      MagicVisit.save(current);
+      const next = new URL(location.href);
+      next.searchParams.delete('fromPage');
+      next.searchParams.set('page', current.pathname.split('/').pop() + current.search + current.hash);
+      if (fileShell) {
+        try { sessionStorage.setItem(sessionKey, current.href); } catch (_) {}
+      } else {
+        history.replaceState(null, '', next);
+      }
+      try { document.title = frame.contentDocument.title || '魔法猫'; } catch (_) {}
     });
   </script>
 </body>

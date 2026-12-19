@@ -2,9 +2,7 @@
    世界切换入口（公共层）· world_switch.js
    西玄世界 ↔ 东玄世界（玄鸟之境）
    在页面 <body data-world="west|east"> 上注入左上角世界切换符号：
-   - 西玄页（west）：玄鸟图案 → 前往 bird_ios.html（玄鸟之境 / 东玄）
-   - 东玄页（east）：黑猫图案 → 返回 reading_ios.html（黑猫之境 / 西玄）
-   与右上角的世界内导航（魔法工坊 / 显化之境…）层级相互独立。
+   左侧徽章显示当前体系，链接切换到另一体系。
    ============================================================ */
 (function () {
   'use strict';
@@ -16,7 +14,7 @@
     var link = event.target.closest && event.target.closest('a[href]');
     if (!link || navigator.connection?.saveData) return;
     var url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || !/(reading|manifest|bird|wish)_ios\.html$/.test(url.pathname)) return;
+    if (url.origin !== location.origin || !/(reading|manifest|bird|wish|lingjing|jing)_ios\.html$/.test(url.pathname)) return;
     if (url.pathname === location.pathname || Date.now() - (warmed.get(url.href) || 0) < 60000) return;
     warmed.set(url.href, Date.now());
     fetch(url.href, { priority: 'low' }).catch(function () {});
@@ -74,14 +72,14 @@
       title: '进入东玄 · 前往玄鸟之境',
       label: '进入东玄',
       sub: '前往玄鸟之境',
-      svg: XUANNIAO_SVG
+      svg: BLACKCAT_SVG
     },
     east: {
-      href: 'reading_ios.html',
+      href: location.protocol === 'file:' && window.self === window.top ? 'reading_ios.html?entry=cat' : 'reading_ios.html',
       title: '返回西玄 · 返回黑猫之境',
       label: '返回西玄',
       sub: '返回黑猫之境',
-      svg: BLACKCAT_SVG
+      svg: XUANNIAO_SVG
     }
   };
 

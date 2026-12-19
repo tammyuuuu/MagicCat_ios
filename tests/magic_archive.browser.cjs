@@ -59,6 +59,7 @@ async function run() {
     if (useEdge) assert(controlled, 'Expected an active service worker controller');
     const cacheHasArchive = await page.evaluate(() => caches.match(new URL('magic_archive.js', location.href).href).then(Boolean));
     assert(cacheHasArchive, 'Expected the archive script in the release cache');
+    await page.addScriptTag({url: base + '/ling_calendar.js'});
     const source = await page.evaluate(async () => {
       placeCardWithFlip({id: 'sample-card', name: '验收塔罗牌', number: '1'}, 0, 100, 120, true);
       placedCards[0].classList.add('revealed');
@@ -86,9 +87,12 @@ async function run() {
       localStorage.setItem('magicbird_theme', 'paper');
       localStorage.setItem('xuanniao_sound', '0');
       localStorage.setItem('outside_archive', 'preserve');
+      const player = await MagicStore.read();
+      await MagicStore.apply({mode: 'measure', pillars: '庚辰 戊寅 丁酉 甲辰'}, player.meta.revision);
       await (await caches.open('magiccat-test-offline-sentinel')).put('sentinel', new Response('offline'));
       return MagicArchive.backup();
     });
+    assert.equal(source.player.natal.length, 1);
     assert.equal(Object.keys(source.local).length >= 19, true);
     assert.equal(source.local.outside_archive, undefined);
 
@@ -115,12 +119,12 @@ async function run() {
     const bytes = await fs.promises.readFile(await saved.path());
     const expected = JSON.parse(bytes);
     assert.equal(expected.local.xuanniao_records, source.local.xuanniao_records);
+    assert.deepEqual(expected.player, source.player);
 
     // This Windows WebKit runner errors on a new origin navigation with its offline flag set,
     // even when a worker has a verified response. Edge exercises the offline page reloads.
     if (!useEdge) await context.setOffline(false);
-    await page.evaluate(() => localStorage.setItem('magicbird_theme', 'jade'));
-    await page.goto(base + '/bird_ios.html');
+    await page.goto(base + '/bird_ios.html?aspect=jade');
     for (const theme of ['rouge', 'paper', 'apricot', 'jade']) {
       await click('魔法设置');
       await page.locator('#birdPalette [data-palette="' + theme + '"]').click();
@@ -148,6 +152,8 @@ async function run() {
     assert.equal(idempotent, false);
 
     await page.evaluate(async () => {
+      const player = await MagicStore.read();
+      await MagicStore.apply({mode: 'equip', roots: []}, player.meta.revision);
     });
     await click('魔法设置');
     await upload(bytes);
@@ -156,6 +162,9 @@ async function run() {
     assert.equal(new URL(page.url()).search, '');
     const afterRestore = await archive();
     assert.deepEqual(afterRestore.local, expected.local);
+    assert(afterRestore.player.meta.revision > expected.player.meta.revision);
+    afterRestore.player.meta.revision = expected.player.meta.revision;
+    assert.deepEqual(afterRestore.player, expected.player);
     assert.equal(await page.evaluate(() => localStorage.outside_archive), 'preserve');
     assert.equal(await page.evaluate(() => caches.has('magiccat-test-offline-sentinel')), true);
 
@@ -164,6 +173,7 @@ async function run() {
       const candidate = structuredClone(before);
       candidate.local.magicbird_theme = 'jade';
       candidate.local.xuanniao_sound = '1';
+      candidate.player.equipped = [];
       const original = Storage.prototype.setItem;
       let writes = 0, failed = false, stale = false;
       Storage.prototype.setItem = function (key, value) {
@@ -186,7 +196,7 @@ async function run() {
     // Simulate interruption after the legacy change, before the journal deletion committed.
     await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('magiccat_archive', 1);
+        const request = indexedDB.open('magicbird_cultivation', 1);
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
@@ -211,7 +221,7 @@ async function run() {
     await page.locator('.magic-review > button').click();
     await upload({format: 'magiccat', version: 0, local: {xuanniao_sound: '0'}});
     await page.getByRole('heading', {name: '预览导入档案'}).waitFor();
-    assert.equal(await page.getByRole('button', {name: '完整恢复', exact: true}).count(), 0);
+    assert.match(await page.locator('.magic-review').innerText(), /未包含/);
     assert.deepEqual(errors, []);
     console.log(`PASS ${useEdge ? 'Edge' : 'WebKit'} ${browser.version()}: offline download, cross-page upload, cancel, merge, replace, rollback, stale snapshot and version checks`);
     console.log('Cross-page navigation: ' + (useEdge ? 'offline' : 'online, worker precache verified separately'));

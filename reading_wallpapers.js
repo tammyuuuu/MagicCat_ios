@@ -3,8 +3,6 @@
   const catalog = {
     dopamine: [
       { id: 'cranes', name: '云羽星歌', src: '图片/壁纸/dopamine-cranes.webp' },
-      { id: 'moon', name: '雾糖月轮', src: '图片/壁纸/dopamine-moon.webp' },
-      { id: 'clock', name: '花间时光', src: '图片/壁纸/dopamine-clock.webp' },
       { id: 'roses', name: '玫瑰晴窗', src: '图片/壁纸/dopamine-roses.webp' }
     ],
     parchment: [
@@ -23,6 +21,10 @@
   let choices = {};
   try { choices = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
   if (typeof choices !== 'object' || Array.isArray(choices)) choices = {};
+  if (['moon', 'clock'].includes(choices.dopamine)) {
+    choices.dopamine = '';
+    try { localStorage.setItem(key, JSON.stringify(choices)); } catch (_) {}
+  }
   const section = document.createElement('section');
   section.className = 'wallpaper-section';
   section.innerHTML = '<h3>桌面壁纸</h3><p class="wallpaper-note"></p><div class="wallpaper-options"></div>';

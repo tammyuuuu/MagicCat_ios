@@ -99,7 +99,8 @@
       ];
     }
     function summary(archive) {
-      return MagicArchiveData.summarize(archive.local);
+      return {...MagicArchiveData.summarize(archive.local),
+        '白虎灵境': archive.player ? `${archive.player.natal.length} 份本命 · ${Object.keys(archive.player.collection).length} 种灵根` : '未包含'};
     }
     function exportArchive() {
       return task(async () => {
@@ -112,7 +113,7 @@
       const file = picker.files?.[0];
       if (!file) return;
       if (file.size > MagicArchive.sizeLimit) throw new Error('档案文件过大。');
-      const incoming = await MagicArchive.decode(await file.text());
+      const incoming = await MagicFile.decode(await file.text());
       const current = await MagicArchive.backup();
       const apply = (mode, prompt) => () => task(async () => {
         if (!confirm(prompt)) return;
@@ -136,7 +137,7 @@
       show('预览导入档案', '合并会加入缺少的记录，同一条记录和设置优先保留本机版本。完整恢复会替换档案所覆盖的本机数据。',
         rows, [
           button('合并导入', apply('merge', '确认合并档案并重新载入此页面？')),
-          ...(incoming.version === 1 ? [button('完整恢复', apply('replace', '完整恢复会覆盖档案包含的类别，移除其中未收录的本机记录。确认继续？'))] : []),
+          ...(incoming.player ? [button('完整恢复', apply('replace', '完整恢复会覆盖档案包含的类别，移除其中未收录的本机记录。确认继续？'))] : []),
           ...fileActions(current, true)
         ]);
     }));

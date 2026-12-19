@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>白虎灵境 · 原局与灵根对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(144deg,#f3ede3,transparent 55%),#eef3f4;color:#243e4b;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:980px;padding:36px 22px}h1,h2,strong,h3{font-family:"STSong","SimSun",serif}h1{margin:3px 0;font-size:clamp(25px,4vw,37px);letter-spacing:1px}h2{font-size:21px;margin:0 0 10px}p{margin:6px 0 12px}header small,header b{color:#83602c;letter-spacing:2px}
+section{background:#fffefaf5;border:1px solid #dcd8c8;border-radius:16px;padding:22px 26px;margin-top:18px;box-shadow:0 8px 18px #414e5810}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}select,button{font:inherit;padding:7px 12px;border-radius:9px;color:inherit;border:1px solid #c7d6dd;background:#fff;cursor:pointer;min-height:42px;max-width:100%}
+button:hover,button[aria-pressed=true]{color:white;background:#17576b}select{width:100%}h3{font-size:22px;letter-spacing:1px;margin:0}strong{font-size:23px;color:#155c73}small,footer{color:#536977;font-size:13px}footer{margin:20px 0}table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}th,td{padding:7px 5px;border-bottom:1px solid #eee9df}th{font-weight:500;color:#576d78}td:first-child,th:first-child{text-align:left}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.meter{background:#edf1f3;width:100%;position:relative;height:11px;border-radius:2px}.meter i{position:absolute;inset:0 auto 0 0;border-radius:2px}.meter:after{content:'';position:absolute;left:20%;height:15px;top:-2px;border-left:1px dashed #34434b}.band{width:32%}.note{margin:15px 0;padding:12px 16px;border-inline-start:3px solid #bf9358;background:#fcf7ed}
+summary{cursor:pointer;font-weight:600}details{margin-top:12px}ul{padding-left:1.4em}li{margin:7px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.stats div{border-top:1px solid #bca781;padding:9px 0}.stats b{font-size:clamp(19px,3vw,29px);display:block;font-weight:550}#reason{font-size:15px}
+@media(max-width:620px){main{padding:22px 10px}section{padding:15px 12px}td,th{padding:7px 2px;font-size:12px}.band{width:20%}button{font-size:13px;padding:6px 10px}.stats small{font-size:11px}.raw{display:none}h3{font-size:19px}.note{padding:10px}#reason{font-size:14px}.nums td,.nums th{font-size:11px}}
+</style>
+<main>
+<header><small>魔法猫　／　白虎灵境　　规则草案 V2</small><h1>原局与灵根对照</h1><p>这里展示 v2 离线试算。8898 端口的灵境验收页仍运行 v1。</p></header>
+<section><h2>查看命例</h2><nav id="quick"></nav><select aria-label="全部试算案例" id="cases"></select><div id="card"></div></section>
+<section><h2>三条判定路径</h2>
+<p><b>一　特殊格局</b>　真从取所从，专旺取专气，化气取所化。只取一个主导元素，再查原支墓库。疑从不走此路。</p>
+<p><b>二　平衡结构</b>　最大项 ≤ 35%，不超过第二项的 1.6 倍。五项均在 12% 至 32% 且 H ≤ 0.230 取五行。只有一项偏离、该项 ≥ 5%、与其余最近项相距 ≥ 4 个百分点、余项各距四项均值 ≤ 10 个百分点且 H ≤ 0.245，取余下四行。此路不按喜忌删项。</p>
+<p><b>三　普通缺口</b>　只看占比 ≤ 15% 的元素，按缺口递减分组。相邻差 ≥ 3、与首项差 > 5 个百分点，或缺口不足本梯首项的 60%，任一成立即另开下一梯。逐梯留喜与中性，第一组有稳定结果即停止。忌项剔除，条件项与未决项只能暂拟。</p>
+<small>H 为五项份额平方和。平衡点为 0.20。所有门槛、灵根和变异均属于虚拟养成设计。</small></section>
+<section><h2>518,400 种干支相容组合</h2><div class="stats"><div><small>规则通过</small><b>444,140</b></div><div><small>有方向，暂拟</small><b>67,833</b></div><div><small>不强行定根</small><b>6,427</b></div></div>
+<table class="nums"><thead><tr><th>状态</th><th>单</th><th>双</th><th>三</th><th>四</th><th>五行</th></tr></thead><tbody>
+<tr><td>通过</td><td>327,391</td><td>102,198</td><td>13,758</td><td>694</td><td>99</td></tr>
+<tr><td>暂拟</td><td>36,139</td><td>22,649</td><td>9,043</td><td>2</td><td>0</td></tr></tbody></table>
+<p>与旧版相比，非真格选入占比超过 35% 的元素从 55,169 例降至 0。另有 5,625 例缺口全忌、746 例同梯超三项、56 例未达门槛，均保留待核。</p><small>按年柱、月序、日柱和时支枚举，仅检查结构。频数不代表人口概率，也不用于调整发放比例。</small></section>
+<footer>离线预计算稿 · 不读取应用档案 · 不联网 · 不写入测灵结果</footer></main>
+<script>
+const data=/*CASES*/[]
+const $=s=>document.getElementById(s),sel=$('cases')
+const colors={木:'#478675',火:'#bb5d40',土:'#ba8a36',金:'#7b8090',水:'#347ea8'}
+const text={neutral:'中性',avoid:'忌',favorable:'喜',conditional:'有条件',unresolved:'未决'}
+const axis={special:'特殊格',structure:'格局',support:'扶抑',climate:'调候'}
+const f=v=>v.toFixed(2),join=s=>[...s].join('、')
+const title=s=>s.length===5?'五行灵根':s?s+'灵根':'暂不定根'
+data.forEach((x,i)=>sel.add(new Option((i<3?'P'+(i+1)+'　':'')+x.pillars+'　·　'+(x.special.name||x.reason||title(x.roots)),i)))
+const find=pred=>data.findIndex(pred)
+const cases=[['P1',0],['P2',1],['P3',2],['从财',find(x=>x.special.name==='从财格')],
+ ['专旺',find(x=>x.special.name==='炎上格')],['化气',find(x=>x.special.level==='化气')],
+ ['争议',find(x=>x.special.status==='uncertain')],['双根',find(x=>x.ids.length===2&&x.state==='通过'&&x.branches.includes('丑')&&x.branches.includes('辰'))],
+ ['三根',find(x=>x.ids.length===3&&x.state==='通过')],['四根偏低',find(x=>x.outlier&&x.rows.some(r=>r.id===x.outlier&&r.p<20))],
+ ['四根偏高',find(x=>x.outlier&&x.rows.some(r=>r.id===x.outlier&&r.p>20))],['五行',find(x=>x.ids.length===5)],['全忌',find(x=>x.reason==='候选全忌')]]
+for(const [name,i] of cases){let el=document.createElement('button');el.textContent=name;el.value=i;el.onclick=()=>{sel.value=i;render()};$('quick').append(el)}
+function render(){
+ const x=data[+sel.value],tiers=x.tiers||[],status=x.state==='通过'?'通过':x.state
+ for(const b of $('quick').children)b.setAttribute('aria-pressed',b.value===sel.value)
+ let why=x.path==='特殊'?x.special.name+'成立，顺主导五行取'+x.ids+'，跳过缺口和均衡计算。':x.path==='五行'?'五项均在内带，集中度和峰值符合五行循环条件。':x.path==='四行'?x.outlier+'偏离内带，距离最近项 '+f(x.separation)+' 个百分点。其余四项均值 '+f(x.mean)+'%，最大偏差 '+f(x.spread)+' 个百分点。':'缺口梯队为 '+(tiers.map(join).join(' ／ ')||'空')+'。'+(x.reason?x.reason+'，不补入其他元素。':'取第 '+x.tier+' 梯的'+join(x.ids)+'。')
+ if(x.ids!==x.roots)why+=' 单'+x.ids+'见'+({冰:'辰',雷:'丑',风:'未',炎:'戌'})[x.roots]+'库，变异为'+x.roots+'。'
+ if(x.state==='暂拟')why+=' '+[x.fallback,...x.reasons].filter(Boolean).join('，')+'，仅作候选。'
+ if(x.path==='缺口'){
+  const get=id=>x.rows.find(r=>r.id===id)
+  if(x.tier===1&&tiers[0].length===1&&tiers.length>1){
+   const a=get(tiers[0]),b=get(tiers[1][0])
+   why+=' '+a.id+'与'+b.id+'的缺口相差 '+f(a.d-b.d)+' 个百分点。第一梯已有结果，不追加后续梯队。'
+  }
+  const out=x.rows.filter(r=>r.status==='favorable'&&!tiers.join('').includes(r.id))
+  if(out.length)why+=' '+out.map(r=>r.id+'占 '+f(r.p)+'%').join('、')+'，虽为喜，仍在缺失范围之外。'
+ }
+ const display=x.rows.slice().sort((a,b)=>a.p-b.p).map(r=>{
+ const i=tiers.findIndex(g=>g.includes(r.id)),tag=x.ids.includes(r.id)?'取'+r.id:x.path==='特殊'?'非主导':r.id===x.outlier?'偏离':i<0?'未入围':x.tier&&i+1>x.tier?'未启用':r.status==='avoid'?'剔除':x.reason?'待核':r.status==='conditional'?'条件保留':'未取'
+ return '<tr><td>'+r.id+'</td><td class="raw">'+x.weights[r.id].toFixed(4)+'</td><td class="band"><div class="meter"><i style="width:'+r.p+'%;background:'+colors[r.id]+'"></i></div></td><td>'+f(r.p)+'%</td><td>'+f(r.d)+'</td><td>'+text[r.status]+'</td><td>'+(i<0?'—':i+1)+'</td><td>'+tag+'</td></tr>'}).join('')
+ $('card').innerHTML='<div class="row" style="margin-top:17px"><h3>'+x.pillars+'</h3><strong>'+title(x.roots)+'</strong></div><div class="row"><small>日主'+(x.level||'未定')+'　·　H '+x.H.toFixed(6)+'　·　'+x.path+' / '+status+'</small><small>v1 验收页　'+title(x.old)+'</small></div><div class="row"><b id="base">v2 基础　'+title(x.ids)+'</b><b>'+(x.ids===x.roots?'无变异':'查库后　变异'+title(x.roots))+'</b></div><div class="note" id="reason">'+why+'</div><table><thead><tr><th>五行</th><th class="raw">原权重</th><th class="band">能量</th><th>占比</th><th>缺口</th><th>方向</th><th>梯队</th><th>处理</th></tr></thead><tbody>'+display+'</tbody></table><small>虚线为 20% 均值，缺口单位为百分点。按占比从低到高排列。</small><details><summary>星藏依据与阈值对照</summary><ul>'+x.evaluations.map(e=>'<li>'+e.element+'　'+(e.evidence.map(a=>axis[a.axis]+(a.value>0?'支持':'反对')+'（'+a.reason+'）').join('，')||'无明确方向')+'</li>').join('')+'</ul><p>'+[...x.special.requirements,...x.special.blockers,...x.reasons].join('。')+'</p>收紧缺口参数得'+title(x.variants.narrow)+'，放宽得'+title(x.variants.wide)+'。此处只比较组合。</details>'
+}
+sel.onchange=render
+const first=new URLSearchParams(location.search).get('case')||location.hash.slice(1)
+if(/^P[123]$/.test(first))sel.value=Number(first.slice(1))-1
+render()
+</script></html>

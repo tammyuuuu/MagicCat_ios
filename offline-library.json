@@ -4034,19 +4034,9 @@
     "name": "雾糖奇遇 · 壁纸",
     "files": [
       {
-        "url": "图片/壁纸/dopamine-clock.webp",
-        "bytes": 331056,
-        "sha256": "355c4bf3c6cf28decb450ff37aa52be7879858fadbaf2958b8e7eeea98cf8e18"
-      },
-      {
         "url": "图片/壁纸/dopamine-cranes.webp",
         "bytes": 288948,
         "sha256": "821cb1edf0515f2836b58bb6c3713fd8b2ec4fcec56cb892973ea41165f41de9"
-      },
-      {
-        "url": "图片/壁纸/dopamine-moon.webp",
-        "bytes": 451000,
-        "sha256": "7a74648235e6362764d75eba94869771117abe382c7e57bfe2d1be6e6b08bc40"
       },
       {
         "url": "图片/壁纸/dopamine-roses.webp",
@@ -4054,7 +4044,7 @@
         "sha256": "dee1c59bb64c61ac40ae40abeb29f83f23a9dd93b38415520885bad2083df4c7"
       }
     ],
-    "bytes": 1445022
+    "bytes": 662966
   },
   {
     "id": "reading-meanings",

@@ -2,6 +2,8 @@
 (()=>{
   const themes=[['rouge','朱雀','#933d32'],['paper','白虎','#fffdf7'],['jade','玄武','#12273b'],['apricot','青龙','#729451']];
   let selected='rouge';try{selected=localStorage.getItem('magicbird_theme')||selected}catch(_){}
+  selected=EastNav.resolve(selected)
+  if(selected==='paper'&&!EastNav.legacy)location.replace('lingjing_ios.html')
   if(!themes.some(t=>t[0]===selected))selected='rouge';
   function syncThemeChrome(id) {
     const colors={rouge:'#310b08',paper:'#fffdf7',jade:'#0b1929',apricot:'#edf4e9'};
@@ -41,18 +43,4 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.getElementById('wName').placeholder='给'+c[5]+'一个名字…';document.getElementById('wContent').placeholder=c[6];document.getElementById('wName').previousElementSibling.innerHTML=c[5]+'名称 <b>*</b>';document.getElementById('wContent').previousElementSibling.textContent=c[5]+'内容';document.getElementById('wTarget').closest('.field').hidden=t==='rouge';document.getElementById('carrierGrid').closest('.field').hidden=true;document.getElementById('altarBtn').setAttribute('aria-label',c[2]);}
  document.addEventListener('wish-theme-change',sync);sync();
  let ritualTimer,ashTimer;document.addEventListener('wish-ritual-submit',()=>{clearTimeout(ritualTimer);clearTimeout(ashTimer);if(document.documentElement.dataset.wishTheme==='jade')document.dispatchEvent(new Event('wish-coin-toss'));stage.classList.remove('ritual-play');void stage.offsetWidth;stage.classList.add('ritual-play');stage.querySelector('.fire-status').textContent='笺入炉中 · 火起';ashTimer=setTimeout(()=>stage.querySelector('.fire-status').textContent='纸笺化灰 · 此事已放下',3300);ritualTimer=setTimeout(()=>stage.classList.remove('ritual-play'),5600);});
-});
-
-
-
-
-document.addEventListener('DOMContentLoaded',()=>{
- const palette=document.querySelector('.wish-palette');palette.id='wishPalette';palette.hidden=true;
- const toggle=document.createElement('button');toggle.id='wishThemeToggle';toggle.type='button';toggle.setAttribute('aria-label','切换四象配色');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','wishPalette');
- toggle.innerHTML="<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><g stroke=\"currentColor\" stroke-width=\"1.2\" stroke-linejoin=\"round\"><path d=\"M29 72Q16 45 31 19Q48 33 49 57Q44 66 29 72Z\" fill=\"#a54e42\"/><path d=\"M32 73Q29 44 47 16Q61 39 57 59Q48 68 32 73Z\" fill=\"#fff6df\"/><path d=\"M35 75Q45 40 65 22Q76 43 66 62Q54 74 35 75Z\" fill=\"#23465f\"/><path d=\"M38 77Q65 48 83 42Q83 68 61 77Q49 83 38 77Z\" fill=\"#719b78\"/></g><path d=\"M28 82Q49 63 67 42\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";document.body.append(toggle);
- function close(){palette.hidden=true;toggle.setAttribute('aria-expanded','false')}
- toggle.onclick=()=>{palette.hidden=!palette.hidden;toggle.setAttribute('aria-expanded',String(!palette.hidden))};
- palette.addEventListener('click',e=>{if(e.target.closest('[data-wish-palette]'))close()});
- document.addEventListener('click',e=>{if(!palette.contains(e.target)&&!toggle.contains(e.target))close()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 });

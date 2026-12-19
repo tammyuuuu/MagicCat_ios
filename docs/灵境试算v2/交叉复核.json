@@ -1,0 +1,26 @@
+{
+  "results": [
+    {
+      "n": 3,
+      "hold": 0,
+      "weakReserve": 0,
+      "contested": 0,
+      "remaining": 0
+    },
+    {
+      "n": 8640,
+      "hold": 88,
+      "weakReserve": 67,
+      "contested": 3,
+      "remaining": 18
+    },
+    {
+      "n": 8640,
+      "hold": 108,
+      "weakReserve": 77,
+      "contested": 1,
+      "remaining": 30
+    }
+  ],
+  "distinct": 17283
+}

@@ -10,6 +10,7 @@
   };
   let selected = 'rouge';
   try { selected = localStorage.getItem('magicbird_theme') || selected; } catch (_) {}
+  selected=EastNav.resolve(selected)
   if (!themes.some(([id]) => id === selected)) selected = 'rouge';
   document.documentElement.dataset.birdTheme = selected;
   document.addEventListener('DOMContentLoaded', () => {
@@ -17,7 +18,9 @@
     box.className = 'bird-palette';
     box.setAttribute('role','group');
     box.setAttribute('aria-label','页面配色');
-    box.innerHTML = themes.map(([id,name]) => `<button type="button" data-palette="${id}" aria-label="${name}" title="${name}"><span class="palette-swatch swatch-${id}"></span></button>`).join('');
+    box.innerHTML = themes.map(([id,name]) => `<button type="button" data-palette="${id}" aria-label="${name}" title="${name}"><span class="beast-badge beast-${id}" aria-hidden="true">
+      <svg viewBox="42 42 415 415"><circle cx="250" cy="250" r="191"/><circle cx="250" cy="250" r="169" stroke-dasharray="2 9"/>
+      <g transform="translate(-20 -20) scale(1.08)">${beasts[id]}</g></svg></span><span>${name}</span></button>`).join('');
     document.body.append(box);
     function apply(id) {
       document.documentElement.dataset.birdTheme = id;
@@ -38,10 +41,5 @@
   });
 })();
 document.addEventListener('DOMContentLoaded',()=>{
- const palette=document.querySelector('.bird-palette');palette.id='birdPalette';palette.hidden=true;
- const toggle=document.createElement('button');toggle.id='birdThemeToggle';toggle.type='button';toggle.setAttribute('aria-label','切换四象配色');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','birdPalette');
- toggle.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.5"/><g stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M29 72Q16 45 31 19Q48 33 49 57Q44 66 29 72Z" fill="#a54e42"/><path d="M32 73Q29 44 47 16Q61 39 57 59Q48 68 32 73Z" fill="#fff6df"/><path d="M35 75Q45 40 65 22Q76 43 66 62Q54 74 35 75Z" fill="#23465f"/><path d="M38 77Q65 48 83 42Q83 68 61 77Q49 83 38 77Z" fill="#719b78"/></g><path d="M28 82Q49 63 67 42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
- document.body.append(toggle);function close(){palette.hidden=true;toggle.setAttribute('aria-expanded','false')}
- toggle.onclick=()=>{palette.hidden=!palette.hidden;toggle.setAttribute('aria-expanded',String(!palette.hidden))};palette.addEventListener('click',e=>{if(e.target.closest('[data-palette]'))close()});document.addEventListener('click',e=>{if(!palette.contains(e.target)&&!toggle.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  const record=document.getElementById('recProp');record.setAttribute('role','button');record.tabIndex=0;record.setAttribute('aria-label','卦录');record.title='卦录';record.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();record.click()}});
 });

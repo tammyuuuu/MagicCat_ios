@@ -1,6 +1,6 @@
 # 魔法猫 PWA
 
-入口是 `reading_ios.html`，新增 `index.html` 将仓库网址导向该入口。四个页面都有实际导航：黑猫占卜桌、显化之境、玄鸟占卜桌、祝祷之庭。`manifest_ios.html` 是业务页面，`manifest.json` 才是安装配置。备份和 review 图未纳入预缓存。
+入口是 `reading_ios.html`，新增 `index.html` 将仓库网址导向该入口。四个页面都有实际导航：黑猫占卜桌、显化之境、玄鸟占卜桌、太虚灵境。`manifest_ios.html` 是业务页面，`manifest.json` 才是安装配置。备份和 review 图未纳入预缓存。
 
 ## 缓存与更新
 

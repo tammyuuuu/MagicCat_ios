@@ -1,7 +1,20 @@
-// Give desktop visitors the same viewport and interaction coordinates as a phone.
+// Use the same resume and desktop preview routing for all spaces.
 (() => {
-  if (window.self !== window.top || window.innerWidth <= 600) return;
+  if (MagicVisit.boot()) return;
+  if (window.self !== window.top || window.innerWidth <= 600) {
+    if (location.pathname.endsWith('/lingjing_ios.html') && location.hash) {
+      const safe = MagicVisit.clean(location.href);
+      if (safe && safe.hash !== location.hash) history.replaceState(history.state, '', safe.href);
+    }
+    document.addEventListener('DOMContentLoaded', MagicVisit.observe, {once: true});
+    return;
+  }
   const shell = new URL('./phone.html', location.href);
-  shell.searchParams.set('page', location.pathname.split('/').pop() + location.search + location.hash);
+  const current = new URL(location.href);
+  const saved = MagicVisit.last();
+  if (performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
+      saved?.pathname === current.pathname && !current.search) current.search = saved.search;
+  shell.searchParams.set('page', current.pathname.split('/').pop() + current.search + current.hash);
+  shell.searchParams.set('fromPage', '1');
   location.replace(shell.href);
 })();

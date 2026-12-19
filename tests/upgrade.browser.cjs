@@ -60,7 +60,7 @@ async function run() {
         if (message.type() === 'error' || message.type() === 'warning') console.error(message.text());
       });
     }
-    const snapshot = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).sort()));
+    const snapshot = () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key])=>key!=='magiccat:last-visit').sort()));
     const identity = () => page.evaluate(async () => {
       const url = document.querySelector('link[rel=manifest]').href;
       const manifest = await (await fetch(url)).json();
@@ -129,6 +129,12 @@ async function run() {
       assert.ok(published, 'timed out waiting for the production worker');
     }
 
+    await page.evaluate(async () => {
+      await (await caches.open('magiccat-'+new URL('./', location.href).pathname+'art-v1')).put(
+        new URL('图片/壁纸/dopamine-moon.webp', location.href), new Response('retired'));
+      localStorage.setItem('magiccat:last-visit', 'manifest_ios.html');
+    });
+
     artRequests.length = 0;
     upgraded = true;
     if (liveBase) {
@@ -142,12 +148,16 @@ async function run() {
     } else await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await page.waitForSelector('#pwaUpdateButton');
     page.once('dialog', dialog => dialog.accept());
-    await page.tap('#pwaUpdateButton');
+    // Both versions can have the same altar. Wait for controllerchange's actual reload.
+    await Promise.all([page.waitForEvent('load'), page.tap('#pwaUpdateButton')]);
     await page.waitForFunction(() => !!document.querySelector('#mysticLetter') && !document.querySelector('#divinationDrawer'));
     assert.deepEqual(await identity(), installed);
     assert.deepEqual(await snapshot(), oldData);
 
-    await page.goto(base + 'reading_ios.html');
+    assert.equal(await page.evaluate(async () => !!(await (await caches.open('magiccat-'+new URL('./', location.href).pathname+'art-v1')).match(
+      new URL('图片/壁纸/dopamine-moon.webp', location.href)))), false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('magiccat:last-visit')), 'manifest_ios.html');
+    await page.goto(base + 'reading_ios.html?view=decks');
     await page.evaluate(() => drawerDeck.classList.add('open'));
     await page.locator('#drawerDeck .offline-library-entry').click();
     await waite.locator('button:has-text("已下载")').waitFor({timeout: 60000});

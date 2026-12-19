@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<script src="last_visit.js" defer></script>
 <script src="phone_layout.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -14,13 +15,14 @@
 <meta name="apple-mobile-web-app-title" content="魔法猫">
 <meta name="theme-color" content="#050f0d">
 
-<title>祝祷之庭 · 承愿树</title>
+<title>太虚灵境 · 承愿树</title>
 <link rel="stylesheet" href="world_switch.css">
 <link rel="stylesheet" href="wish_themes.css">
+<script src="east_nav.js"></script>
 <script src="wish_themes.js"></script>
 <style>
 /* ============================================================
-   祝祷之庭 · wish_ios.html
+   太虚灵境 · wish_ios.html
    场景式“愿”空间：承愿树 / 祝祷台 / 愿迹
    视觉沿用东玄：墨黑 / 深墨绿 / 黛青 / 暗金 / 古玉青 / 朱砂
    本轮为占位美术（CSS+SVG），正式背景与愿树素材待布局确定后替换
@@ -332,7 +334,8 @@ body{
 </style>
 <script src="pwa.js" defer></script>
 <style>input,textarea{user-select:text;-webkit-user-select:text}button{touch-action:manipulation}img{-webkit-user-drag:none}@media(max-width:760px){.detail{right:8px;left:8px;width:auto}.altar{bottom:calc(95px + env(safe-area-inset-bottom))}.traces-prop{bottom:calc(16px + env(safe-area-inset-bottom))}}</style>
-<style>.east-nav{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;bottom:auto;left:auto;flex-wrap:nowrap;z-index:2800}.east-nav-link{padding:6px 10px;font-size:11px;letter-spacing:1px}</style></head>
+<style>.east-nav{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;bottom:auto;left:auto;flex-wrap:nowrap;z-index:2800}.east-nav-link{padding:6px 10px;font-size:11px;letter-spacing:1px}</style><link rel="stylesheet" href="east_nav.css"><link rel="stylesheet" href="top_nav.css">
+</head>
 <body data-world="east">
 <script src="world_switch.js"></script>
 
@@ -489,7 +492,7 @@ body{
 
 <script>
 /* ============================================================
-   祝祷之庭 · 交互层
+   太虚灵境 · 交互层
    数据：愿望（名称/内容/目标日期/承愿物/状态/愿迹列表）
    状态：行愿中 active / 愿已成 done / 已放下 released
    愿力：立愿天数 + 行愿次数 + 愿迹（不做百分比进度）
@@ -923,7 +926,7 @@ body{
 
 <!-- 东玄顶部导航 -->
 <div class="east-nav">
-  <a class="east-nav-link" href="bird_ios.html">玄鸟占卜桌</a>
+  <a class="east-nav-link" href="bird_ios.html" aria-label="太虚灵境，切换到玄鸟占卜桌">太虚灵境</a>
 
 
 </div>

@@ -263,6 +263,6 @@ html[data-bird-theme=apricot] body .records-pendant-qinglong{width:90px;height:1
 #birdThemeToggle:active{transform:translateX(-50%) scale(.94)}
 .bird-palette[hidden]{display:none!important}
 .bird-palette{top:calc(70px + env(safe-area-inset-top));gap:18px;padding:14px 18px;box-shadow:0 8px 24px #0003}
-html[data-bird-theme] body #recProp{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;right:auto;bottom:auto;width:52px;height:62px;transform:none;z-index:2700;filter:none}
-html[data-bird-theme] body #recProp img{width:52px;height:62px;object-fit:contain}
+html[data-bird-theme] body #recProp{position:fixed;top:calc(62px + env(safe-area-inset-top));left:15px;right:auto;bottom:auto;width:44px;height:49px;transform:none;z-index:2700;filter:none}
+html[data-bird-theme] body #recProp img{width:44px;height:49px;object-fit:contain}
 .aux,.main-stage{padding-top:calc(84px + env(safe-area-inset-top))}

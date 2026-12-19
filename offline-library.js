@@ -18,7 +18,7 @@
     wallpapers.className = 'offline-library-entry';
     wallpapers.textContent = '↓ 离线下载壁纸';
     wallpapers.onclick = () => entry.click();
-    themeSheet.append(wallpapers);
+    themeSheet.querySelector('.wallpaper-section')?.append(wallpapers);
   }
   const dialog = document.createElement('dialog');
   dialog.className = 'offline-dialog';

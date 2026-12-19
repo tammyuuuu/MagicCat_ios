@@ -21,6 +21,10 @@ document.querySelector('iframe').addEventListener('load',event=>{
   if(!win.MysticAltar)return;
   if(previewParams.get('theme')==='mystic')win.document.body.removeAttribute('data-theme');
   if(previewParams.get('theme')==='light')win.document.body.dataset.theme='dopamine';
+  if(previewParams.get('theme')==='dopamine'){
+    win.document.body.dataset.theme='dopamine';
+    document.querySelector('p').textContent='雾糖奇遇 · 烛光陪伴';
+  }
   if(win.MysticAltar.active)queueMicrotask(()=>{
     if(previewParams.get('view')==='bottles')win.document.querySelector('.ms-bottle .ms-object').click();
     if(previewParams.get('view')==='wish')win.document.querySelector('#mysticLetter').click();

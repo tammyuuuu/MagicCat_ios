@@ -1,14 +1,15 @@
+/* The white-tiger app keeps ownership of the player schema and gameplay transitions. */
 const MagicArchive = (() => {
   const {check, object, known, equal, validateLocal, validateTree, mergeLocal} = MagicArchiveData;
-  const fields = ['meta'];
+  const fields = Object.keys(LingRules.blank());
   const journalKey = 'magic-archive:pending-v1';
   const registered = new Map();
   const domainKey = name => 'magic-archive:domain:' + name;
   const sizeLimit = 24 * 1024 * 1024;
   const snapshot = () => Object.fromEntries(Object.keys(localStorage).filter(known).sort()
     .map(key => [key, localStorage.getItem(key)]));
-  const pack = (local, extensions = {}) => ({
-    format: 'magiccat', version: 1, local,
+  const pack = (local, player, extensions = {}) => ({
+    format: 'magiccat', version: 1, local, player,
     ...(Object.keys(extensions).length ? {extensions} : {})
   });
 
@@ -19,20 +20,21 @@ const MagicArchive = (() => {
     registered.set(name, adapter);
   }
 
-  async function checksum(archive) {
-    const bytes = new TextEncoder().encode(JSON.stringify(archive));
-    const result = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(result), value => value.toString(16).padStart(2, '0')).join('');
-  }
-
-  async function decode(text) {
-    const archive = parse(text);
-    const raw = JSON.parse(text);
-    if (Object.hasOwn(raw, 'sha256')) {
-      const {sha256, ...body} = raw;
-      check(await checksum(body) === sha256, '完整性校验失败，请重新选择原始档案。');
+  function validatePlayer(player) {
+    const result = MagicStore.validate(player);
+    const clean = value => typeof value === 'string' && !/[<>]/.test(value);
+    for (const version of result.natal) {
+      check([version.path, version.pattern, version.strength, version.climate].every(clean));
+      for (const list of [version.favorable, version.conditional, version.reasons, version.conflicts, version.directions]) {
+        check(Array.isArray(list) && list.every(clean));
+      }
+      check(version.columns.every(column => object(column) && [column.name, column.god, column.hidden].every(clean)));
+      check(version.scores.every(score => object(score) && Object.hasOwn(LingRules.catalog, score.id) &&
+        Number.isFinite(score.weight) && Number.isFinite(score.value)));
+      if (version.mutation != null) check(Array.isArray(version.mutation) && version.mutation.every(clean));
+      if (version.basis?.used != null) check(clean(version.basis.used));
     }
-    return archive;
+    return result;
   }
 
   function parse(text) {
@@ -42,9 +44,9 @@ const MagicArchive = (() => {
     validateTree(data);
     check(object(data));
     if (data.format === 'magiccat' && data.version === 0 && Object.keys(data).every(k => ['format', 'version', 'local'].includes(k))) {
-      return {...pack(validateLocal(data.local)), version: 0};
+      return pack(validateLocal(data.local), null);
     }
-    if (Object.keys(data).length && Object.keys(data).every(known)) return {...pack(validateLocal(data)), version: 0};
+    if (Object.keys(data).length && Object.keys(data).every(known)) return pack(validateLocal(data), null);
     check(data.format === 'magiccat' && data.version === 1, '此文件的档案类型或版本暂不支持。');
     check(Object.keys(data).every(k => ['format', 'version', 'local', 'player', 'extensions', 'sha256'].includes(k)));
     const extensions = Object.hasOwn(data, 'extensions') ? data.extensions : {};
@@ -55,14 +57,13 @@ const MagicArchive = (() => {
         '请先更新应用，再导入此档案的扩展数据。');
       adapter.validate(entry.data);
     }
-    check(data.player == null, '请使用支持该数据域的版本导入这份档案。');
-    return pack(validateLocal(data.local), extensions);
+    return pack(validateLocal(data.local), validatePlayer(data.player), extensions);
   }
 
-  // Journal and extension data have their own database. Existing application keys remain in localStorage.
+  // Reuse the existing DB version and object stores to serialize with MagicStore.apply.
   function open() {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open('magiccat_archive', 1);
+      const request = indexedDB.open('magicbird_cultivation', 1);
       request.onupgradeneeded = () => {
         for (const field of fields) request.result.createObjectStore(field);
       };
@@ -76,6 +77,7 @@ const MagicArchive = (() => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(fields, mode);
       const meta = tx.objectStore('meta');
+      const playerReads = fields.map(field => tx.objectStore(field).get('player'));
       const extensionReads = [...registered.keys()].map(name => [name, meta.get(domainKey(name))]);
       const pending = meta.get(journalKey);
       let output, error;
@@ -89,9 +91,12 @@ const MagicArchive = (() => {
       };
       pending.onsuccess = () => {
         try {
+          const storedPlayer = playerReads.every(read => read.result === undefined) ? LingRules.blank() :
+            Object.fromEntries(fields.map((field, i) => [field, playerReads[i].result]));
+          const player = LingRules.migrate(MagicStore.validate(storedPlayer));
           const extensions = Object.fromEntries(extensionReads.filter(([, read]) => read.result !== undefined)
             .map(([name, read]) => [name, read.result]));
-          output = work({meta, extensions, pending: pending.result});
+          output = work({tx, meta, player, extensions, pending: pending.result});
         } catch (cause) {
           error = cause;
           tx.abort();
@@ -146,12 +151,12 @@ const MagicArchive = (() => {
   async function backup() {
     const archive = await exclusive(async db => {
       if (navigator.locks) await recover(db);
-      return transaction(db, 'readonly', ({extensions, pending}) => {
+      return transaction(db, 'readonly', ({player, extensions, pending}) => {
         check(!pending, '请在支持档案恢复的浏览器中完成上次操作。');
-        return pack(snapshot(), extensions);
+        return pack(snapshot(), validatePlayer(player), extensions);
       });
     });
-    return {...archive, sha256: await checksum(archive)};
+    return {...archive, sha256: await MagicStore.checksum(archive)};
   }
 
   function nextExtensions(current, incoming, mode) {
@@ -165,32 +170,43 @@ const MagicArchive = (() => {
     return result;
   }
 
-  // Prepared journal commits before any legacy writes. Its deletion commits with the extension writes.
+  // Prepared journal commits before any legacy writes. Its deletion commits with the player update.
   async function restore(file, mode, expected) {
     check(mode === 'merge' || mode === 'replace');
     const {sha256, ...snapshotBefore} = expected;
     expected = snapshotBefore;
-    check(file.version !== 0 || mode === 'merge', '旧版零散档案仅支持合并。');
+    check(file.player !== null || mode === 'merge', '旧版零散档案仅支持合并。');
     check(navigator.locks, '当前浏览器无法安全锁定档案。请用支持档案恢复的新版浏览器。');
-    const parsed = parse(JSON.stringify(file));
+    const parsed = file.player === null ? parse(JSON.stringify({format: 'magiccat', version: 0, local: file.local})) :
+      parse(JSON.stringify(file));
     return exclusive(async db => {
       await recover(db);
-      const prepared = await transaction(db, 'readwrite', ({meta, extensions}) => {
+      const prepared = await transaction(db, 'readwrite', ({meta, player, extensions}) => {
         const local = snapshot();
-        check(equal(expected, pack(local, extensions)), '预览后本机档案已有变化，请重新选择文件。');
+        check(equal(expected, pack(local, player, extensions)), '预览后本机档案已有变化，请重新选择文件。');
         const nextLocal = mode === 'merge' ? mergeLocal(local, parsed.local) : parsed.local;
         const rows = changes(local, validateLocal(nextLocal));
+        const nextPlayer = parsed.player === null ? player :
+          mode === 'merge' ? MagicStore.mergePlayer(player, parsed.player) : LingRules.migrate(parsed.player);
         const nextDomains = nextExtensions(extensions, parsed.extensions || {}, mode);
-        if (!rows.length && equal(nextDomains, extensions)) return null;
+        const playerChanged = !equal({...nextPlayer, meta: {...nextPlayer.meta, revision: player.meta.revision}}, player);
+        if (!rows.length && !playerChanged && equal(nextDomains, extensions)) return null;
+        if (playerChanged) {
+          nextPlayer.meta.revision = Math.max(player.meta.revision, nextPlayer.meta.revision) + 1;
+          validatePlayer(nextPlayer);
+        }
         meta.put({rows}, journalKey);
-        return {rows, nextDomains};
+        return {rows, nextPlayer, playerChanged, nextDomains};
       });
       if (!prepared) return false;
       let touched = false;
       try {
-        await transaction(db, 'readwrite', ({meta, extensions, pending}) => {
-          check(pending && equal(expected, pack(snapshot(), extensions)),
+        await transaction(db, 'readwrite', ({tx, meta, player, extensions, pending}) => {
+          check(pending && equal(expected, pack(snapshot(), player, extensions)),
             '应用档案前，本机数据已有变化，请重新预览。');
+          if (prepared.playerChanged) {
+            for (const field of fields) tx.objectStore(field).put(prepared.nextPlayer[field], 'player');
+          }
           for (const [name, entry] of Object.entries(prepared.nextDomains)) {
             if (!equal(entry, extensions[name])) meta.put(entry, domainKey(name));
           }
@@ -208,5 +224,5 @@ const MagicArchive = (() => {
     });
   }
 
-  return {backup, decode, parse, restore, register, sizeLimit};
+  return {backup, parse, restore, register, sizeLimit};
 })();

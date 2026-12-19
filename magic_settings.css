@@ -1,0 +1,8 @@
+#themeSheet .magic-archive{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-block:1px solid #ad976044;flex-shrink:0}
+#themeSheet .magic-archive h3{font:inherit;font-size:14px;letter-spacing:1px;margin:0}
+#themeSheet .magic-archive button,.magic-review button{border:1px solid #b99a6288;border-radius:20px;padding:9px 12px;font:inherit;font-size:13px;color:inherit;background:#b99a6214;cursor:pointer;min-height:38px}
+#themeSheet .magic-archive input{display:none}
+dialog#themeSheet .ts-list{inset:25% 10% 26%}
+dialog#themeSheet .magic-archive{position:absolute;inset:75% 11% auto;padding:0;border:0;gap:1cqw}
+dialog#themeSheet .magic-archive :is(h3,button){font-size:3.6cqw;padding:1.6cqw;letter-spacing:0}
+.magic-review{--archive-bg:#fffaf2;--archive-ink:#513522;--archive-edge:#c99557;--archive-accent:#713d1b;margin:auto}

@@ -1,0 +1,55 @@
+/* Shared top bar for all western palettes and eastern aspects. */
+body[data-world] {
+  --nav-size: 46px;
+  --nav-inset: 14px;
+  --nav-top: calc(12px + env(safe-area-inset-top));
+}
+html body[data-world] :is(.world-switch,#themeToggle) {
+  position: fixed;
+  box-sizing: border-box;
+
+  width: var(--nav-size);
+  height: var(--nav-size);
+  inset: var(--nav-top) auto auto calc(var(--nav-inset) + env(safe-area-inset-left));
+}
+html body[data-world] :is(.top-nav,.east-nav) {
+  position: fixed;
+  inset: var(--nav-top) auto auto 50%;
+  transform: translateX(-50%);
+  height: var(--nav-size);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+html body[data-world] :is(.ui-nav-link,.east-nav-link) {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 38px;
+  max-height: var(--nav-size);
+  padding-inline: 13px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+html body[data-world] :is(.ui-nav-link,.east-nav-link)::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+html body[data-world] :is(#themeToggle,#wishThemeToggle,#birdThemeToggle) {
+  box-sizing: border-box;
+  inset: var(--nav-top) calc(var(--nav-inset) + env(safe-area-inset-right)) auto auto;
+  width: var(--nav-size);
+  height: var(--nav-size);
+  transform: none;
+}
+html body[data-world] :is(#themeToggle,#wishThemeToggle,#birdThemeToggle):active {
+  transform: scale(.95);
+}
+html body[data-world] :is(#themeToggle,#wishThemeToggle,#birdThemeToggle):focus-visible,
+html body[data-world] .world-switch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

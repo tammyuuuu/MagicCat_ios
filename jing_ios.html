@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN" data-wish-theme="jade">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1730">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="魔法猫">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.webp?v=icon1">
+<title>静室 · 魔法猫</title>
+<link rel="stylesheet" href="world_switch.css">
+<link rel="stylesheet" href="east_nav.css">
+<link rel="stylesheet" href="top_nav.css">
+<link rel="stylesheet" href="jing.css">
+<script src="last_visit.js" defer></script>
+<script src="phone_layout.js" defer></script>
+<script src="pwa.js" defer></script>
+<script src="world_switch.js" defer></script>
+<script src="east_nav.js" defer></script>
+<script src="ling_rules.js" defer></script>
+<script src="quiet_rules.js" defer></script>
+<script src="magic_store.js" defer></script>
+<script src="jing.js" defer></script>
+</head>
+<body data-world="east" data-fixed-aspect="jade" class="quiet-room">
+<nav class="east-nav" aria-label="空间切换"><a class="east-nav-link" href="bird_ios.html?aspect=jade" aria-label="太虚灵境，切换到玄鸟占卜桌">太虚灵境</a></nav>
+<div class="wish-palette" role="group" hidden></div>
+<main id="quietScene" tabindex="-1"><p class="quiet-loading">静室即将开启</p></main>
+<div id="quietNotice" role="status" hidden></div>
+</body>
+</html>
