@@ -7,9 +7,7 @@ body[data-theme="parchment"] {
   --ar-badge: clamp(44px, calc(var(--ar-width) * .123), 58px);
   background: #271d21 !important;
 }
-body[data-theme="parchment"] :is(#altar,#starfield,#desktop,#divTab,#recTab,#intentionTab,
-  #divinationDrawer,#recordDrawer,#activateBtn,#altarClearBtn,#manifestRecordBtn,
-  #abundanceModeBtn,#loveModeBtn,#energyBurst,#energyWave,#guidance) {
+body[data-theme="parchment"] #starfield {
   display: none !important;
 }
 #amberRitual {

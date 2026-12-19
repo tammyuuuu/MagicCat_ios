@@ -1,17 +1,12 @@
-/* 此页把无 data-theme 视作星夜紫晶。旧圆阵保留尺寸，切回后拖放坐标不变。 */
+/* 无 data-theme 时显示星夜紫晶。 */
 #mysticScene { display:none }
 body:not([data-theme]) {
   --ms-font:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
   --ms-gold:#ffdfb4;
 }
-body:not([data-theme]) :is(#altar,#divTab,#intentionTab,#abundanceModeBtn,#loveModeBtn,#energyBurst,#energyWave,#divinationDrawer) {
-  visibility:hidden!important; pointer-events:none!important;
-}
-body:not([data-theme]) #altar * { animation:none!important; pointer-events:none!important }
 body:not([data-theme]):not(.ritual-special) #starfield {
   background:#281644 url("图片/星夜紫晶/night.webp") center / 100% 100% no-repeat;
 }
-body:not([data-theme]) #starfield .star { display:none }
 body:not([data-theme]):not(.ritual-special) #mysticScene {
   --ms-tools-height:clamp(59px,9.8dvh,96px);
   --ms-action-height:clamp(50px,8.6dvh,82px);
@@ -100,7 +95,6 @@ body:not([data-theme]):not(.ritual-special) #mysticScene {
 }
 #msTools #altarClearBtn {--ms-icon:url("图片/星夜紫晶/broom.webp")}
 #msTools #recTab {--ms-icon:url("图片/星夜紫晶/records.webp")}
-body:not([data-theme]) #manifestRecordBtn {display:none}
 #msTools :is(#altarClearBtn,#recTab) {
   position:relative;inset:auto;z-index:1;transform:none;display:block;
   width:clamp(48px,min(15vw,7.6dvh),65px);height:auto;aspect-ratio:1;
@@ -110,10 +104,8 @@ body:not([data-theme]) #manifestRecordBtn {display:none}
   filter:drop-shadow(0 2px 5px #22083490);transition:filter .25s,transform .25s;
 }
 #msTools :is(#altarClearBtn,#recTab):active {transform:scale(.93);filter:brightness(1.16)}
-#msTools #recTab .tab-text {position:absolute;clip-path:inset(50%);pointer-events:none}
-#mysticScene :is(#activateBtn,#altarClearBtn,#manifestRecordBtn,#recTab)::before,
-#mysticScene :is(#altarClearBtn,#manifestRecordBtn,#recTab)::after,
-#mysticScene :is(svg,.btn-star,.clear-rune),
+#mysticScene :is(#activateBtn,#altarClearBtn,#recTab)::before,
+#mysticScene :is(#altarClearBtn,#recTab)::after,
 body:not([data-theme]) #themeToggle .theme-paw-icon,
 body:not([data-theme]) #themeToggle::before,body:not([data-theme]) #themeToggle::after {display:none}
 body:not([data-theme]) .top-nav .ui-nav-link {
@@ -137,10 +129,10 @@ body:not([data-theme]) .world-switch--west {
 body:not([data-theme]) .ws-bird-seal > g:not([transform]) {display:none}
 body:not([data-theme]) .world-switch .ws-bird-seal {filter:drop-shadow(0 1px 1px #310832)}
 body:not([data-theme]) .ws-bird-seal g[stroke-width="8"] {stroke-width:16}
-body:not([data-theme]) :is(#recTab,#themeToggle,.world-switch,.ui-nav-link,#altarClearBtn,#manifestRecordBtn) {
+body:not([data-theme]) :is(#recTab,#themeToggle,.world-switch,.ui-nav-link,#altarClearBtn) {
   filter:drop-shadow(0 2px 3px #240c35bf);touch-action:manipulation;
 }
-body:not([data-theme]) :is(#recTab,#themeToggle,.world-switch,.ui-nav-link,#altarClearBtn,#manifestRecordBtn):active {
+body:not([data-theme]) :is(#recTab,#themeToggle,.world-switch,.ui-nav-link,#altarClearBtn):active {
   filter:brightness(1.15) drop-shadow(0 0 6px #ffc88c);
 }
 #mysticSheet {

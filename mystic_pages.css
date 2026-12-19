@@ -11,12 +11,11 @@ body:not([data-theme]) {
   --ms-highlight:linear-gradient(155deg,#ffddb4,#ffc8d3);
   --ms-plum:#582950;
 }
-body:not([data-theme]) :is(#mysticSheet,.ms-question,.layout-save-card,#statusToast) {
+body:not([data-theme]) :is(#mysticSheet,.ms-question,#statusToast) {
   background:var(--ms-panel);color:var(--mind-ink);border:1px solid var(--ms-edge);
   font-family:var(--ms-font);box-shadow:var(--ms-shadow);
 }
-body:not([data-theme]) :is(#mysticSheet,.ms-question)::backdrop,
-body:not([data-theme]) #layoutSaveDialog {
+body:not([data-theme]) :is(#mysticSheet,.ms-question)::backdrop {
   background:#120820aa;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
 }
 body:not([data-theme]) #mysticSheet {
@@ -82,21 +81,6 @@ body:not([data-theme]) #statusToast {
   bottom:calc(12dvh + env(safe-area-inset-bottom));font-size:15px;line-height:1.65;
   text-align:center;border-radius:18px;letter-spacing:.04em;overflow-wrap:anywhere;z-index:26000;
 }
-body:not([data-theme]) #layoutSaveDialog {
-  --record-surface:var(--ms-panel);--record-ink:#ffead1;--record-line:#edc597a6;
-  overflow:auto;touch-action:pan-y;
-}
-body:not([data-theme]) #layoutSaveDialog .layout-save-card {box-sizing:border-box;width:min(92vw,410px);border-radius:24px;padding:24px 21px}
-body:not([data-theme]) #layoutSaveDialog .m-head {font-size:20px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:12px}
-body:not([data-theme]) #layoutSaveDialog .m-head::before {
-  content:"";width:44px;height:44px;background:url("图片/星夜紫晶/book.webp") center/contain no-repeat;
-}
-body:not([data-theme]) #layoutSaveDialog .wish-topic-choices {display:grid;grid-template-columns:repeat(3,1fr)}
-body:not([data-theme]) #layoutSaveDialog :is(button,#layoutNameInput) {font:16px var(--ms-font);min-height:44px;box-sizing:border-box;border-radius:13px}
-body:not([data-theme]) #layoutSaveDialog :is(.wish-topic-choices button[aria-pressed=true],#layoutSaveConfirm) {
-  background:var(--ms-highlight)!important;color:var(--ms-plum)!important;
-}
-body:not([data-theme]) #layoutSaveDialog #layoutNameInput {background:#2e1739!important}
 body:not([data-theme]) #recordPage {background:var(--ms-night);color:var(--ms-gold);font-family:var(--ms-font)}
 body:not([data-theme]) #recordPage :is(input,textarea) {background:var(--ms-paper);color:var(--ms-plum);border:1px solid var(--ms-edge);border-radius:12px}
 body:not([data-theme]) #recordPage :is(.rp-title,label,.rp-btn) {color:var(--ms-gold);border-color:var(--ms-edge)}

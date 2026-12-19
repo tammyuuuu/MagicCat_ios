@@ -7,11 +7,7 @@ body[data-theme="dopamine"] {
   --cw-font:"Songti SC","STSong","SimSun",serif;
   touch-action:pan-y;
 }
-body[data-theme="dopamine"] #altar {visibility:hidden!important;pointer-events:none!important}
-body[data-theme="dopamine"] #altar * {animation:none!important;pointer-events:none!important}
-body[data-theme="dopamine"] :is(#starfield,#desktop,#divTab,#recTab,#intentionTab,
-  #divinationDrawer,#recordDrawer,#activateBtn,#altarClearBtn,#manifestRecordBtn,
-  #abundanceModeBtn,#loveModeBtn,#energyBurst,#energyWave,#guidance) {display:none!important}
+body[data-theme="dopamine"] #starfield {display:none!important}
 body[data-theme="dopamine"] :is(.world-switch--west,#themeToggle,.top-nav .ui-nav-link) {
   background:transparent var(--cw-badge) center / 100% 100% no-repeat!important;
   border:0!important;box-shadow:none!important;text-shadow:none!important;

@@ -95,17 +95,17 @@ async function run() {
     await page.click('#themeToggle');
     await page.click('#themeSheet [data-theme=parchment]');
     await page.goto(base + 'manifest_ios.html');
-    await page.tap('#intentionTab');
-    await page.fill('#intentionInput', '旧版愿望');
-    await page.tap('#wishGenerateBtn');
-    await page.evaluate(() => addToAltar(DIVINATION_ITEMS[1]));
-    await page.tap('#manifestRecordBtn');
-    await page.tap('#layoutSaveConfirm');
-    await page.tap('#abundanceModeBtn');
-    await page.tap('[data-l-action=new]');
-    await page.fill('#loveEditText', '旧版心念记录');
-    await page.tap('#loveEditor .love-primary');
-    await page.tap('[data-l-action=home]');
+    // Use historical on-device data, including a crystal ID from the original altar.
+    await page.evaluate(() => {
+      localStorage.setItem('manifest_records', JSON.stringify([{
+        id: 'legacy-wish', ts: 1750000000000, name: '旧版显化记录',
+        mind: {wish: {text: '旧版愿望'}}, items: [{id: 'crystal2', type: 'crystal'}],
+      }]));
+      localStorage.setItem('manifest_xinnian_v1', JSON.stringify({
+        affirmations: [{id: 'legacy-affirmation', text: '旧版心念记录', theme: '自我实现'}],
+      }));
+      localStorage.setItem('magiccat_sanctum', JSON.stringify([{id: 'historic', name: '原有设备数据'}]));
+    });
     const oldData = await snapshot();
     assert.ok(oldData.magiccat_records.includes('旧版占卜记录'));
     assert.ok(oldData.manifest_records.includes('旧版愿望'));
@@ -114,7 +114,7 @@ async function run() {
 
     if (liveBase) {
       assert.ok(liveTag, 'live check needs the expected deployed tag');
-      assert.equal(await page.locator('script[src="manifest_navigation.js"]').count(), 0);
+      assert.equal(await page.locator('#divinationDrawer').count(), 1);
       console.log('READY: installed the production predecessor and seeded the test records and card pack.');
       const deadline = Date.now() + 360000;
       let published = false;
@@ -143,7 +143,7 @@ async function run() {
     await page.waitForSelector('#pwaUpdateButton');
     page.once('dialog', dialog => dialog.accept());
     await page.tap('#pwaUpdateButton');
-    await page.waitForFunction(() => !!document.querySelector('script[src="manifest_navigation.js"]'));
+    await page.waitForFunction(() => !!document.querySelector('#mysticLetter') && !document.querySelector('#divinationDrawer'));
     assert.deepEqual(await identity(), installed);
     assert.deepEqual(await snapshot(), oldData);
 
@@ -174,17 +174,6 @@ async function run() {
     await page.tap('#themeToggle');
     await page.tap('#themeSheet [data-theme=mystic]');
     await page.tap('#themeSheet .ts-close');
-    const offlineCrystal = await page.evaluate(async () => {
-      const previousItem = loadRecords().find(entry => entry.mind?.wish?.text === '旧版愿望')
-        ?.items.find(item => item.id === 'crystal2');
-      const file = DIVINATION_ITEMS.find(item => item.id === previousItem?.id)?.image;
-      const image = new Image();
-      image.src = file;
-      await image.decode();
-      return {file, width: image.naturalWidth};
-    });
-    assert.equal(offlineCrystal.file, '图片/星夜紫晶/crystal2.webp');
-    assert.ok(offlineCrystal.width > 0);
     const atHome = () => page.waitForFunction(() =>
       !document.body.classList.contains('ritual-special') && !document.querySelector('dialog[open]') &&
       !document.querySelector('#recordPage.active') && !history.state?.magiccatManifestSubpage);
@@ -222,6 +211,18 @@ async function run() {
     await page.goBack();
     assert.equal(page.url(), installed.start);
     assert.deepEqual(await snapshot(), oldData);
+    await page.tap('a.ui-nav-link');
+    await page.tap('#themeToggle');
+    await page.tap('#themeSheet [data-theme=mystic]');
+    await page.tap('#themeSheet .ts-close');
+    await page.tap('#recTab');
+    await page.getByRole('button', {name: /旧版愿望/}).tap();
+    await page.getByRole('button', {name: '恢复到魔法阵'}).tap();
+    const image = page.locator('.ms-crystals img');
+    assert.match(await image.getAttribute('src'), /crystal2\.webp$/);
+    assert.ok(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; }));
+    assert.equal(await page.locator('#divinationDrawer, #recordDrawer, #layoutSaveDialog, #captureOverlay').count(), 0);
+    assert.equal((await snapshot()).magiccat_sanctum, oldData.magiccat_sanctum);
     assert.deepEqual(errors, []);
     console.log('PASS: previous release installed and updated in place, complete Waite download reused, records and settings preserved, gestures and Back remain inside Manifestation.');
   } finally {

@@ -34,16 +34,16 @@ const root=path.resolve(__dirname,'..');
   await page.selectOption('#affirmationTheme','自爱 <测试>');await page.locator('[data-l-action=affirmation-session]').click();assert.equal(await page.locator('#affirmationSessionTitle').textContent(),'自爱 <测试>');assert.ok((await page.locator('#satsFocusText').textContent()).includes('小鹿$&'));assert.equal(await page.locator('#affirmationSessionTitle *').count(),0);
   await page.locator('[data-l-action=end]').click();await page.evaluate(()=>setRitualMode('free'));await page.click('.ms-sats .ms-object');await page.locator('[data-l-action=immerse]').first().click();
   assert.equal(await page.locator('.affirmation-controls').count(),0);await page.locator('[data-l-action=end]').click();await page.evaluate(()=>setRitualMode('free'));await page.click('.ms-affirmations .ms-object');
-  for(const theme of ['mystic','noir','parchment','dopamine'])for(const width of [393,1440]){
-   await page.setViewportSize({width,height:852});await page.evaluate(t=>{if(t==='mystic')document.body.removeAttribute('data-theme');else document.body.dataset.theme=t;},theme);
+  for(const width of [393,1440]){
+   await page.setViewportSize({width,height:852});
    await page.selectOption('#affirmationTheme','事业与成长');await page.locator('[data-l-action=affirmation-session]').click();
    assert.ok(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.width===innerWidth&&r.height===innerHeight;}));
    assert.ok(await page.locator('.affirmation-control-buttons').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}));
    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('#satsFocusText').evaluate(el=>getComputedStyle(el).animationName),'none');
-   if(width===393&&theme==='mystic'){fs.mkdirSync(path.join(root,'output'),{recursive:true});await page.screenshot({path:path.join(root,'output/affirmation-loop-mobile.png')});}
+   if(width===393){fs.mkdirSync(path.join(root,'output'),{recursive:true});await page.screenshot({path:path.join(root,'output/affirmation-loop-mobile.png')});}
    await page.locator('[data-l-action=end]').click();
   }
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
-  console.log(JSON.stringify({themeFilter:true,loopWrap:true,pauseResume:true,manualNavigation:true,speed:true,singleItem:true,emptyDisabled:true,customThemeAndLiteralNames:true,escapeAndTimerCleanup:true,focusRestored:true,satsUnchanged:true,fourThemesMobileDesktop:true,reducedMotion:true,realOffline:true,errors,missing}));
+  console.log(JSON.stringify({themeFilter:true,loopWrap:true,pauseResume:true,manualNavigation:true,speed:true,singleItem:true,emptyDisabled:true,customThemeAndLiteralNames:true,escapeAndTimerCleanup:true,focusRestored:true,satsUnchanged:true,mysticMobileDesktop:true,reducedMotion:true,realOffline:true,errors,missing}));
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1});

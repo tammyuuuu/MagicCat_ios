@@ -108,7 +108,6 @@
         if(MysticAltar.add(current,{id:x.id,title:x.title,theme:x.theme,text:personalize(x.text,d)})) setRitualMode('free');
         return;
       }
-      if(action==='altar'){window.AltarMind.set(current,{id:x.id,title:x.title||'我的心境',text:personalize(x.text,d)});setRitualMode('free');showToast('已关联到当前愿望，可继续添加更多练习。');return;}
       if(action==='preview'){immerse(x,true);return;}if(action==='immerse'){if(current==='sats')immerse(x);return;}
       if(action==='edit'){editor={...x,text:personalize(x.text,d),id:x.public?undefined:x.id,public:false};render();return;}
       if(action==='favorite'){d.favorites=d.favorites.includes(x.id)?d.favorites.filter(id=>id!==x.id):d.favorites.concat(x.id);save(d);updateResults();return;}

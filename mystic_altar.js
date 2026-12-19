@@ -8,12 +8,6 @@
   const message = letter.querySelector('span');
   const sheet = document.querySelector('#mysticSheet');
   const tools = document.querySelector('#msTools');
-  // 在主题间移动同一组控件，保留原有事件与旧主题的 DOM 顺序。
-  const controls = [activateBtn,altarClearBtn,recTab].map(el => {
-    const anchor = document.createComment(el.id);
-    el.before(anchor);
-    return {el,anchor};
-  });
   const active = () => !document.body.hasAttribute('data-theme');
   const art = name => `图片/星夜紫晶/${name}.webp`;
   const uid = () => `wish_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -23,9 +17,21 @@
     ['lotus','宁静瓶','平静 · 休息 · 放松'], ['wing','自由瓶','自由 · 探索 · 梦想']
   ];
   const kinds = {affirmations:'心念', sats:'心境', crystals:'圣物', bottle:'许愿瓶'};
+  const crystalNames = new Map(['紫水晶','蓝水晶','绿水晶','黄水晶','粉水晶','红水晶','黑曜石','白水晶']
+    .map((name,index) => ['crystal' + (index + 1),name]));
   const aliases = {white:'crystal8', amethyst:'crystal1', rose:'crystal5', citrine:'crystal4', emerald:'crystal3', sapphire:'crystal2'};
-  const isCrystal = id => DIVINATION_ITEMS.some(item => item.id === id);
+  const isCrystal = id => crystalNames.has(id);
   const list = value => Array.isArray(value) ? value : value ? [value] : [];
+  function earlierWish() {
+    try {
+      const prior = JSON.parse(localStorage.getItem('manifest_altar_mind_v1') || '{}') || {};
+      if (!prior.wish?.text) {
+        const text = localStorage.getItem('manifest_intention');
+        if (text) prior.wish = {text};
+      }
+      return prior;
+    } catch { return {}; }
+  }
   function decode(layout) {
     const mind = layout.mind || {};
     const items = list(layout.items).filter(x=>x && typeof x === 'object');
@@ -40,9 +46,7 @@
       extraItems:items.filter(x => x.type !== 'bottle' && !isCrystal(aliases[x.id] || x.id))};
   }
   function initial() {
-    const prior = AltarMind.snapshot();
-    if (!prior.wish?.text && savedIntention) prior.wish = {text:savedIntention};
-    return {mind:decode({mind:prior}), wishes:[], hidden:[]};
+    return {mind:decode({mind:earlierWish()}), wishes:[], hidden:[]};
   }
   let data, state, endRitual, replacing, unreadable = false;
   function commit(patch, other = {}) {
@@ -62,18 +66,10 @@
         id,type:'crystal',left:0.18 + i%4 * 0.18,top:i < 4 ? 0.23 : 0.64
       }))]};
   }
-  function forLegacy(record) {
-    const {crystals,bottle,extraItems,...mind} = record.mind;
-    const items = record.items.slice();
-    if (mind.wish?.text) items.unshift({id:'wish',type:'bottle',wish:mind.wish.text,left:.4,top:.35});
-    return {...record,items,mind:{...mind,wish:mind.wish && {...mind.wish,appearance:'bottle'}}};
-  }
   function restore(record) {
     stop();
     if (!commit(decode(record))) return;
     sheet.close();
-    recDrawer.classList.remove('open');
-    recDrawer.classList.add('closed');
     showToast('已恢复到魔法阵');
   }
   function main(kind) {
@@ -180,7 +176,7 @@
       }
     }
     if (!entries.length && !root.childElementCount) {
-      root.innerHTML = '<div class="ms-blank"><img alt="" src="'+art('book')+'"><strong>这里还没有记录</strong><p>回到魔法阵，点右下角的魔法书，<br>就能保存当下的愿望与布置。</p></div>';
+      root.innerHTML = '<div class="ms-blank"><img alt="" src="'+art('book')+'"><strong>这里还没有记录</strong><p>完成一次显化仪式后，记录会保存在这里。</p></div>';
       return;
     }
     for (const entry of entries.sort((a,b)=>b.ts-a.ts)) {
@@ -204,7 +200,6 @@
       if (index<0) throw Error();
       rows.splice(index,1);
       localStorage.setItem(key,JSON.stringify(rows));
-      if (key!==RECORDS_KEY) AltarMind.refreshRecords();
       records();
     } catch { ask('未能删除','记录可能已更新，请重新打开记录库。'); }
   }
@@ -224,19 +219,20 @@
     line('small',date);
     line('p',mind.wish?.text || record.question || '没有填写愿望');
     if(record.interp) line('p',record.interp);
-    if(record.img && /^data:image\/(webp|png|gif|jpe?g);base64,/i.test(record.img)) {
+    const hasPhoto = typeof record.img === 'string' && /^data:image\/(webp|png|gif|jpe?g);base64,/i.test(record.img);
+    if (hasPhoto) {
       const photo = document.createElement('img');
       photo.className = 'ms-photo';photo.src=record.img;photo.alt='旧版截图';root.append(photo);
     }
     if(bottle) line('h3',bottle[1]);
-    if(mind.crystals.length) line('p',mind.crystals.map(id=>DIVINATION_ITEMS.find(x=>x.id===id).name).join(' · '));
+    if(mind.crystals.length) line('p',mind.crystals.map(id=>crystalNames.get(id)).join(' · '));
     for(const kind of ['affirmations','sats']){
       if(mind[kind].length) line('h3',kinds[kind]+' · '+mind[kind].length);
       for(const item of mind[kind]) line('p',item.text || item.title);
     }
     foot('返回记录库',records);
     if(layout.items || layout.mind) foot('恢复到魔法阵',()=>restore(layout),'ms-primary');
-    else if(record.img) foot('查看日记',()=>{sheet.close();openRecordPage(record);},'ms-primary');
+    else if(hasPhoto) foot('查看日记',()=>{sheet.close();openRecordPage(record);},'ms-primary');
   }
   function open(title,kind='pick') {
     sheet.dataset.panel=kind;
@@ -263,7 +259,7 @@
     const single = kind === 'bottle';
     const root = open(single ? '选择许愿瓶' : '圣物库 · 可多选');
     root.classList.add(single ? 'ms-potions' : 'ms-gems');
-    const choices = single ? bottles : DIVINATION_ITEMS.map(x => [x.id,x.name]);
+    const choices = single ? bottles : crystalNames;
     let selected = [...state.crystals];
     for (const [id,name,hint] of choices) {
       const b = button(root,'',() => {
@@ -323,7 +319,7 @@
     } catch {}
     include(state.wish);
     data.wishes.forEach(include);
-    for (const record of [...loadRecords(),...list(drafts).reverse(),{mind:AltarMind.get()}]) {
+    for (const record of [...loadRecords(),...list(drafts).reverse(),{mind:earlierWish()}]) {
       if (!record) continue;
       const wish = decode({...record,mind:record.mind || record.data}).wish;
       if (wish && !list(hidden).includes(wish.id)) include(wish);
@@ -425,19 +421,6 @@
     if (commit({wish:null,crystals:[],bottle:null,affirmations:[],sats:[],extraItems:[],selected:{},topic:''},{wishes})) showToast('已清空魔法阵，愿望仍可在星愿笺中找到');
   }
   function sync() {
-    for (const {el,anchor} of controls) {
-      if (!active()) anchor.after(el);
-      else if (el === activateBtn) tools.before(el);
-      else tools.append(el);
-    }
-    if (active()) {
-      recTab.setAttribute('role','button');
-      recTab.tabIndex = 0;
-      recTab.title = '记录';
-      recTab.setAttribute('aria-controls','mysticSheet');
-    } else {
-      for (const attr of ['role','tabindex','title','aria-controls']) recTab.removeAttribute(attr);
-    }
     if (active()) {
       if (!data) {
         try {
@@ -450,30 +433,19 @@
         }
         state = data.mind;
       }
-      setIntentionPanel(false);
-      divDrawer.classList.remove('open');
-      divDrawer.classList.add('closed');
-      activateBtn.classList.remove('active');
       stop();
       render();
     } else {
       sheet.close();
       stop();
-      AltarMind.initBottle();
-      activateBtn.classList.toggle('active',isActivated);
-      if (currentRitualMode === 'free') activateBtn.querySelector('.btn-text').textContent = isActivated ? '显 化 中' : '显 化';
+      if (recordPage.classList.contains('active')) closeRecordPage();
+      if (currentRitualMode !== 'free') setRitualMode('free');
     }
   }
-  recTab.addEventListener('keydown',e => {
-    if (active() && ['Enter',' '].includes(e.key)) {
-      e.preventDefault();
-      recTab.click();
-    }
-  });
   window.MysticAltar = {get active(){return active();},
     get label(){return endRitual ? '跳过仪式' : '开始显化';},
     get replacing(){return !!replacing;}, cancelEdit(){replacing = null;},
-    ask,records,add,clear,toggle,restore,forLegacy};
+    ask,records,add,clear,toggle,restore};
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-theme']});
   sync();
 })();

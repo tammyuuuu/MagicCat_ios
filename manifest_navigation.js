@@ -1,6 +1,5 @@
 (() => {
-  const subpages = 'dialog[open], body.ritual-special, #recordPage.active, #captureOverlay.active, ' +
-    '#layoutSaveDialog.open, #intentionPanel.open, #divinationDrawer.open, #recordDrawer.open';
+  const subpages = 'dialog[open], body.ritual-special, #recordPage.active';
   const inSubpage = () => !!document.querySelector(subpages);
   const historyKey = 'magiccatManifestSubpage';
   let returning = false;
@@ -13,13 +12,6 @@
     }
     if (currentRitualMode !== 'free') setRitualMode('free');
     if (recordPage.classList.contains('active')) closeRecordPage();
-    if (captureOverlay.classList.contains('active')) captureCancel.click();
-    if (layoutSaveDialog.classList.contains('open')) closeLayoutSaveDialog();
-    if (intentionPanel.classList.contains('open')) setIntentionPanel(false);
-    for (const drawer of [divDrawer, recDrawer]) {
-      drawer.classList.remove('open');
-      drawer.classList.add('closed');
-    }
   }
 
   function syncHistory() {
@@ -51,7 +43,7 @@
   document.addEventListener('touchstart', event => {
     touch = null;
     if (event.touches.length !== 1 || !inSubpage() ||
-        event.target.closest('input, textarea, select, [contenteditable], .xn-categories, #captureOverlay, [data-altar-token]')) return;
+        event.target.closest('input, textarea, select, [contenteditable], .xn-categories')) return;
     const {identifier, clientX, clientY} = event.touches[0];
     touch = {identifier, clientX, clientY, horizontal: false};
   }, {passive: true});
