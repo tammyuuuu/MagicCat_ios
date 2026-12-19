@@ -1,4 +1,4 @@
-/* 星夜紫晶的当前布置与旧主题分开。仅显式保存时写入共用的记录库。 */
+/* 星夜紫晶独立保存当前布置，完整仪式写入共用的记录库。 */
 (() => {
   'use strict';
   const KEY = 'manifest_mystic_v1';
@@ -9,7 +9,7 @@
   const sheet = document.querySelector('#mysticSheet');
   const tools = document.querySelector('#msTools');
   // 在主题间移动同一组控件，保留原有事件与旧主题的 DOM 顺序。
-  const controls = [activateBtn,altarClearBtn,recTab,manifestRecordBtn].map(el => {
+  const controls = [activateBtn,altarClearBtn,recTab].map(el => {
     const anchor = document.createComment(el.id);
     el.before(anchor);
     return {el,anchor};
@@ -74,7 +74,6 @@
     sheet.close();
     recDrawer.classList.remove('open');
     recDrawer.classList.add('closed');
-    if (record.activated) toggle();
     showToast('已恢复到魔法阵');
   }
   function main(kind) {
@@ -393,8 +392,20 @@
   }
   function toggle() {
     if (endRitual) return stop();
+    if (!active() || document.hidden || currentRitualMode !== 'free') return;
     try {
-      endRitual = MysticRitual.start({scene,circle,letter,tools,state,finish:stop});
+      const entry = layout('我的愿望 · ' + (state.topic?.trim() || '自我实现'));
+      const id = crypto.randomUUID?.() || crypto.getRandomValues(new Uint32Array(4)).join('-');
+      entry.id = 'layout_' + id;
+      entry.activated = true;
+      const cleanup = MysticRitual.start({scene,circle,letter,tools,state,finish(completed) {
+        if (endRitual !== cleanup) return;
+        stop();
+        if (!completed || !active() || document.hidden || currentRitualMode !== 'free') return;
+        entry.ts = Date.now();
+        persistRecords([entry, ...loadRecords()]);
+      }});
+      endRitual = cleanup;
       activateBtn.querySelector('.btn-text').textContent = '跳过仪式';
     } catch (error) {
       stop();
@@ -459,10 +470,10 @@
       recTab.click();
     }
   });
-  window.MysticAltar = {get active(){return active();}, get topic(){return state.topic;}, set topic(value){commit({topic:value});},
+  window.MysticAltar = {get active(){return active();},
     get label(){return endRitual ? '跳过仪式' : '开始显化';},
     get replacing(){return !!replacing;}, cancelEdit(){replacing = null;},
-    ask,records,add,clear,toggle,restore,layout,forLegacy};
+    ask,records,add,clear,toggle,restore,forLegacy};
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-theme']});
   sync();
 })();

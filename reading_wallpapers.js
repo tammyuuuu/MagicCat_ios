@@ -27,7 +27,7 @@
   section.className = 'wallpaper-section';
   section.innerHTML = '<h3>桌面壁纸</h3><p class="wallpaper-note"></p><div class="wallpaper-options"></div>';
   document.getElementById('themeSheet').appendChild(section);
-  const desktop = document.getElementById('starfield') || document.getElementById('desktop');
+  const desktop = document.getElementById('desktop');
   const preview = document.createElement('dialog');
   preview.className = 'wallpaper-preview';
   preview.setAttribute('aria-label', '壁纸预览');

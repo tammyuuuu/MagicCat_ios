@@ -1,0 +1,305 @@
+/* 霜白墨羽 · the illustration, scale and controls share the same safe rectangle. */
+body[data-theme="noir"] {
+  --np-font: "Kaiti SC","STKaiti","KaiTi","Songti SC","SimSun",serif;
+  --np-top: env(safe-area-inset-top, 0px);
+  --np-h: calc(100dvh - var(--np-top) - env(safe-area-inset-bottom, 0px));
+  --np-w: min(100vw, var(--np-h) * .564);
+  --np-side: calc(50% - var(--np-w) * .44);
+  --np-mark: max(44px, var(--np-w) * .108);
+  --np-nav: calc(var(--np-top) + var(--np-h) * .05);
+  background: #fafafa;
+  touch-action: manipulation;
+}
+body[data-theme="noir"] :is(#altar,#starfield,#desktop,#divTab,#recTab,#intentionTab,
+  #divinationDrawer,#recordDrawer,#activateBtn,#altarClearBtn,#manifestRecordBtn,
+  #abundanceModeBtn,#loveModeBtn,#energyBurst,#energyWave,#guidance) {display:none !important}
+
+body[data-theme="noir"] :is(.world-switch--west,#themeToggle) {
+  top: calc(var(--np-nav) - var(--np-mark) / 2);
+  bottom: auto;
+  width: var(--np-mark);
+  height: var(--np-mark);
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  transform: none !important;
+  transition: opacity .2s;
+  box-shadow: none !important;
+  background: var(--np-icon) center / cover no-repeat !important;
+}
+body[data-theme="noir"] .world-switch--west {
+  --np-icon:url("图片/霜白墨羽/bird.webp");
+  --ws-accent:#202020;
+  left:var(--np-side);
+}
+body[data-theme="noir"] #themeToggle {
+  --np-icon:url("图片/霜白墨羽/paw.webp");
+  right:var(--np-side);
+  left:auto;
+}
+body[data-theme="noir"] :is(.world-switch--west,#themeToggle) svg,
+body[data-theme="noir"] #themeToggle::before,
+body[data-theme="noir"] #themeToggle::after {display:none}
+body[data-theme="noir"] .top-nav {
+  top: var(--np-nav);
+  transform: translate(-50%,-50%);
+}
+body[data-theme="noir"] .top-nav .ui-nav-link {
+  padding:0;
+  min-height:44px;
+  width:calc(var(--np-w) * .48);
+  font: 700 calc(var(--np-w) * .056)/1 var(--np-font);
+  letter-spacing:.1em;
+  text-indent:.1em;
+  color:#111;
+  border:none;
+  background:none;
+  backdrop-filter:none;
+  box-shadow:none;
+}
+#noirPendulum {
+  position:fixed;
+  top:var(--np-top);
+  left:50%;
+  transform:translateX(-50%);
+  width:var(--np-w);
+  height:var(--np-h);
+  z-index:10;
+  container-type:size;
+  isolation:isolate;
+  color:#151515;
+  font:600 16px/1 var(--np-font);
+}
+#noirPendulum .np-sky {
+  display:block;width:100%;height:100%;pointer-events:none;
+  position:absolute;inset:0;overflow:hidden;
+}
+#noirPendulum .np-question {
+  position:absolute;
+  left:19%;
+  width:62%;
+  height:9cqw;
+  transform:translateY(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-size:4.05cqw;
+  letter-spacing:.055em;
+  text-indent:.055em;
+}
+#noirPendulum .np-question textarea {
+  display:block;
+  width:92%;
+  min-height:0;
+  max-height:100%;
+  padding:0;
+  border:0;
+  outline:0;
+  resize:none;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  font-size:max(16px,4.05cqw);
+  line-height:14px;
+  letter-spacing:inherit;
+  text-align:center;
+  overflow-wrap:anywhere;
+  touch-action:pan-y;
+}
+#noirPendulum .np-question textarea[hidden] {display:none}
+#noirPendulum .np-question textarea::placeholder {color:#151515;opacity:1}
+#noirPendulum .np-question textarea:focus-visible {text-decoration:underline dotted #777}
+#noirPendulum .np-question[data-answer] textarea {
+  max-height:calc(100% - 14px);
+  font-size:clamp(11px,3.3cqw,16px);
+  line-height:12px;
+}
+#noirPendulum .np-question[data-answer] textarea:focus {font-size:16px;line-height:14px}
+#noirPendulum .np-answer {
+  flex:none;
+  max-width:95%;
+  font-size:clamp(12px,4cqw,21px);
+  line-height:14px;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+#noirPendulum .np-asked {margin-top:3px;white-space:pre-wrap}
+#noirPendulum button {
+  appearance:none;
+  cursor:pointer;
+  border:none;
+  font:inherit;
+  color:inherit;
+  background:none;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+#noirPendulum button:focus-visible {outline:1px dashed #161616;outline-offset:4px}
+#noirPendulum button:active {opacity:.72}
+#noirPendulum .np-actions {
+  position:absolute;
+  inset-inline:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 14%;
+  transform:translateY(-50%);
+}
+#noirPendulum .np-actions button {
+  border-radius:50%;
+  width:max(44px,13.8cqw);
+  aspect-ratio:1;
+  background:center/cover no-repeat;
+  flex:none;
+}
+#noirPendulum .np-actions .np-choose {background-image:url("图片/霜白墨羽/pendulum.webp")}
+#noirPendulum .np-actions .np-log {background-image:url("图片/霜白墨羽/journal.webp")}
+#noirPendulum .np-actions .np-start {
+  width:23.6cqw;
+  color:white;
+  font-size:4.25cqw;
+  font-weight:600;
+  background-image:url("图片/霜白墨羽/night.webp");
+}
+#noirPendulum .np-actions .np-start:disabled {opacity:.72;cursor:default}
+#noirPendulum .np-foot .np-primary:disabled {opacity:.5;cursor:default}
+#noirPendulum .np-wand {transform-origin:0 0}
+#noirPendulum[data-swing] .np-wand {will-change:transform}
+#noirPendulum .np-tick .np-bloom {opacity:0}
+#noirPendulum .np-tick.is-lit .np-bloom {opacity:1;transition:opacity .6s}
+#noirPendulum .np-tick.is-lit .np-disc {fill:#242424;stroke:#111}
+#noirPendulum .np-tick.is-lit text {fill:white}
+#noirPendulum .np-tick text {font-family:var(--np-font);font-weight:700}
+#noirPendulum dialog {
+  position:fixed;
+  margin:auto;
+  width:min(94vw,430px);
+  max-width:none;
+  max-height:min(90dvh,var(--np-h) - 12px);
+  padding:18px clamp(15px,5vw,24px) 16px;
+  border:1px solid #232323;
+  outline:1px solid #888;
+  outline-offset:-6px;
+  border-radius:22px 22px 12px 12px;
+  background:#fafafa;
+  color:#222;
+  overflow:hidden;
+  font:500 16px/1.5 var(--np-font);
+}
+#noirPendulum dialog[open] {display:flex;flex-direction:column}
+#noirPendulum dialog:is([data-mode="jewels"],[data-mode="arcs"]) {height:min(88dvh,796px)}
+#noirPendulum dialog::before {
+  content:"";position:absolute;inset:0 0 auto;height:72px;pointer-events:none;
+  border-radius:21px 21px 0 0;z-index:-1;
+  background:linear-gradient(transparent,#fafafa),url("图片/霜白墨羽/observatory.webp") center top / 100% auto no-repeat;
+}
+#noirPendulum dialog::backdrop {background:rgba(20,20,20,.36);backdrop-filter:blur(4px)}
+#noirPendulum dialog h2 {
+  display:flex;align-items:center;justify-content:center;gap:13px;
+  letter-spacing:.12em;text-indent:.12em;font-size:22px;line-height:36px;
+  margin:0 0 10px;font-weight:700;outline:none;
+}
+#noirPendulum dialog h2::before,#noirPendulum dialog h2::after {
+  content:"";width:34px;height:20px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 40 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 0 22 10 40 12 22 14 20 24 18 14 0 12 18 10Z M13 5 20 10 27 5 22 12 27 19 20 14 13 19 18 12Z'/%3E%3C/svg%3E");
+}
+#noirPendulum .np-close {position:absolute;right:13px;top:13px;width:44px;height:44px;font:24px/1 serif;border-radius:50%}
+#noirPendulum .np-tabs:not(:empty) {display:flex;justify-content:center;gap:4%;flex:none}
+#noirPendulum .np-tab {
+  width:45%;height:44px;font-size:16px;letter-spacing:.08em;color:#555;
+  border-bottom:2px solid transparent;
+}
+#noirPendulum .np-tab[aria-pressed=true] {color:#111;border-color:#111;font-weight:bold}
+#noirPendulum .np-pages {
+  min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  border-block:1px solid #969696;scrollbar-width:thin;
+  padding-block:8px;
+}
+#noirPendulum .np-pages p {padding:14px 0;text-align:center;color:#444;font-size:15px;overflow-wrap:anywhere}
+#noirPendulum .np-foot:not(:empty) {
+  display:flex;align-items:center;justify-content:space-between;flex:none;
+  gap:7px;padding:11px 0 0;font-size:15px;
+}
+#noirPendulum .np-foot button {min-height:44px;min-width:46px;flex:none}
+#noirPendulum .np-foot .np-primary {
+  color:white;background:#232323;border-radius:24px;
+  box-shadow:inset 0 0 0 3px #222,inset 0 0 0 4px #aaa;
+  padding:0 20px;letter-spacing:.06em;
+}
+#noirPendulum .np-pages svg {display:block;pointer-events:none}
+#noirPendulum [data-mode=jewels] .np-pages {
+  flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;grid-template-rows:repeat(4,minmax(123px,1fr));
+}
+#noirPendulum .np-jewel {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;line-height:1.4;border:1px solid #bbb;border-radius:75px 75px 9px 9px;
+  background:radial-gradient(ellipse at 50% 33%,#fff 15%,#f2f2f2 62%,#fff);
+  padding:3px 0 7px;
+}
+#noirPendulum .np-jewel::before {
+  content:"";position:absolute;inset:4px 4px 40%;border-radius:inherit;
+  border:1px dotted #aaa;mask-image:linear-gradient(#000,transparent);
+}
+#noirPendulum .np-jewel[aria-pressed=true] {
+  border-color:#111;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px #333;
+  background:linear-gradient(#e1e1e1,#fff 64%,#ededed);
+}
+#noirPendulum .np-jewel svg {width:96%;flex:1;min-height:0;height:0}
+#noirPendulum .np-jewel b {font-size:16px;letter-spacing:.04em}
+#noirPendulum .np-jewel small {font-size:12px;color:#515151;white-space:nowrap}
+#noirPendulum .np-pages [aria-pressed=true]::after {
+  content:"";position:absolute;right:6%;top:32%;width:12px;height:17px;background:#222;
+  clip-path:polygon(50% 0,64% 37%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%);
+}
+#noirPendulum [data-mode=arcs] .np-pages {flex:1;display:flex;flex-direction:column;gap:3px}
+#noirPendulum .np-arc {
+  flex:1 0 68px;position:relative;display:flex;align-items:center;border:1px solid transparent;
+  border-bottom:1px dotted #aaa;text-align:left;gap:3%;padding:3px 6% 3px 0;
+}
+#noirPendulum .np-arc svg {width:44%;flex:none}
+#noirPendulum .np-arc[aria-pressed=true] {border:1px solid #444;border-radius:9px;background:#eee}
+#noirPendulum .np-pages .np-arc[aria-pressed=true]::after {right:2%;top:40%}
+#noirPendulum .np-caption {min-width:0;overflow-wrap:anywhere}
+#noirPendulum .np-caption small {display:block;font-size:13px;line-height:1.45;color:#494949}
+#noirPendulum .np-arc small {word-break:keep-all;text-wrap:balance}
+#noirPendulum [data-mode=edit] {max-height:min(90dvh,var(--np-h) - 12px,var(--np-keyboard,100dvh))}
+#noirPendulum [data-mode=edit].np-typing .np-tabs {display:none}
+#noirPendulum [data-mode=edit].np-typing {margin-top:var(--np-edit-top)}
+#noirPendulum [data-mode=edit] .np-tabs svg {width:65%;max-height:11dvh}
+#noirPendulum .np-option {
+  display:flex;align-items:center;gap:10px;border-bottom:1px dotted #aaa;
+  padding-left:4px;min-height:48px;
+}
+#noirPendulum .np-option b {font:italic 18px serif;width:20px}
+#noirPendulum .np-option input {
+  font:16px var(--np-font);color:#111;background:none;min-width:0;
+  flex:1;height:44px;outline-offset:1px;border:0;
+}
+#noirPendulum .np-remove,#noirPendulum .np-delete {height:44px;width:44px;font-size:15px;flex:none}
+#noirPendulum .np-remove {font:24px serif}
+#noirPendulum .np-pages button:disabled {opacity:.35}
+#noirPendulum .np-add,#noirPendulum .np-more {width:100%;min-height:44px;font-size:15px}
+#noirPendulum .np-feedback {font-size:12px;line-height:1.45;color:#555}
+#noirPendulum .np-error {font-weight:bold;color:#111;text-decoration:underline}
+#noirPendulum .np-row {display:flex;align-items:center;gap:12px;padding:12px 0}
+#noirPendulum .np-row + .np-row {border-top:1px dotted #aaa}
+#noirPendulum .np-row svg {width:46px;flex:none}
+#noirPendulum .np-row .np-caption {flex:1}
+#noirPendulum .np-row strong {display:block;margin-top:3px;font-size:18px}
+#noirPendulum .np-row details {font-size:14px;color:#444}
+#noirPendulum .np-row summary {cursor:pointer;line-height:2.3}
+#noirPendulum .np-pages>svg {width:72px;margin:auto}
+#noirPendulum [data-mode=confirm] .np-pages {text-align:center}
+@media(max-height:680px) {
+  #noirPendulum dialog {padding-block:12px}
+  #noirPendulum dialog h2 {font-size:20px;margin-bottom:2px}
+  #noirPendulum .np-close {top:8px}
+}
+@media(max-width:360px) {
+  #noirPendulum .np-foot:not(:empty) {font-size:14px}
+  #noirPendulum .np-foot .np-primary {padding:0 14px}
+  #noirPendulum .np-jewel b {font-size:15px}
+  #noirPendulum .np-caption small {font-size:12px}
+}

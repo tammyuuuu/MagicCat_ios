@@ -1,0 +1,323 @@
+/* 雾糖奇遇只接管显化页的第四套配色。 */
+#candleRoom {display:none}
+body[data-theme="dopamine"] {
+  --cw-ink:#83294c;
+  --cw-line:#efa5b9;
+  --cw-paper:#fff5ed;
+  --cw-font:"Songti SC","STSong","SimSun",serif;
+  touch-action:pan-y;
+}
+body[data-theme="dopamine"] #altar {visibility:hidden!important;pointer-events:none!important}
+body[data-theme="dopamine"] #altar * {animation:none!important;pointer-events:none!important}
+body[data-theme="dopamine"] :is(#starfield,#desktop,#divTab,#recTab,#intentionTab,
+  #divinationDrawer,#recordDrawer,#activateBtn,#altarClearBtn,#manifestRecordBtn,
+  #abundanceModeBtn,#loveModeBtn,#energyBurst,#energyWave,#guidance) {display:none!important}
+body[data-theme="dopamine"] :is(.world-switch--west,#themeToggle,.top-nav .ui-nav-link) {
+  background:transparent var(--cw-badge) center / 100% 100% no-repeat!important;
+  border:0!important;box-shadow:none!important;text-shadow:none!important;
+  border-radius:0;padding:0;box-sizing:border-box;
+  filter:drop-shadow(0 2px 1px #83466138);
+}
+body[data-theme="dopamine"] .world-switch--west {
+  --cw-badge:url("图片/雾糖奇遇/nav-bird.webp");
+  width:46px;height:50px;
+}
+body[data-theme="dopamine"] .world-switch--west .ws-bird-seal {
+  display:none;
+}
+body[data-theme="dopamine"] #themeToggle {
+  --cw-badge:url("图片/雾糖奇遇/nav-paw.webp");
+  top:calc(8px + env(safe-area-inset-top));width:47px;height:53px;
+}
+body[data-theme="dopamine"] #themeToggle::before,
+body[data-theme="dopamine"] #themeToggle::after,
+body[data-theme="dopamine"] #themeToggle .theme-paw-icon {display:none}
+body[data-theme="dopamine"] .top-nav {top:calc(7px + env(safe-area-inset-top,0px))}
+body[data-theme="dopamine"] .top-nav .ui-nav-link {
+  --cw-badge:url("图片/雾糖奇遇/nav-plaque.webp");
+  width:116px;height:48px;padding-top:3px;
+  font:600 14px var(--cw-font);letter-spacing:1px;color:#ad5c76!important;
+}
+body[data-theme="dopamine"] #candleRoom {
+  position:fixed;inset:0;display:block;z-index:10;overflow:auto;overscroll-behavior:contain;
+  background:#f8e2e1;color:var(--cw-ink);font:600 16px/1.45 var(--cw-font);
+}
+:is(#candleRoom,#candlePanel) button {
+  appearance:none;cursor:pointer;background:none;border:none;font:inherit;color:inherit;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+:is(#candleRoom,#candlePanel) button:active:not(:disabled) {filter:brightness(.95)}
+:is(#candleRoom,#candlePanel) button:focus-visible {outline:2px solid #8f3161;outline-offset:-3px}
+.cw-page {
+  --top:env(safe-area-inset-top,0px);
+  --bottom:max(10px,env(safe-area-inset-bottom,0px));
+  position:relative;margin:auto;isolation:isolate;
+  width:min(100%,560px);height:100dvh;min-height:calc(555px + var(--top) + var(--bottom));
+  display:grid;grid-template-rows:calc(38% + var(--top)*.45) 1fr;
+  background:radial-gradient(ellipse at center,#fff8ef,#fff1eb 68%,#ffe4e4);
+}
+.cw-page::before,.cw-page::after {
+  content:"";position:absolute;bottom:0;width:28%;aspect-ratio:1.88;
+  background:left bottom/contain no-repeat;z-index:-1;pointer-events:none;
+}
+.cw-page::before {left:0;background-image:url("图片/雾糖奇遇/books.webp")}
+.cw-page::after {right:0;background-image:url("图片/雾糖奇遇/lantern.webp")}
+.cw-window {
+  position:relative;isolation:isolate;
+  background:url("图片/雾糖奇遇/room.webp") center bottom/100% 100% no-repeat;
+}
+.cw-window::after {
+  content:"";position:absolute;inset:94% 0 -1px;background:linear-gradient(transparent,#fff1eb);pointer-events:none;
+}
+.cw-girl,.cw-cat {position:absolute;pointer-events:none}
+.cw-girl {right:2%;bottom:13%;height:min(67%,calc(87% - var(--top) - 58px));width:64%}
+.cw-cat {right:4%;bottom:6.5%;width:28%;height:23%;filter:drop-shadow(0 3px 1px #d5748333)}
+.cw-girl img,.cw-cat img {position:absolute;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.cw-girl img {opacity:0;transition:opacity .6s}
+[data-mode=pick] .cw-girl img:first-child,[data-mode=lit] .cw-girl img:nth-child(2),
+[data-mode=ending] .cw-girl img:last-child {opacity:1}
+.cw-table {
+  position:absolute;left:7%;width:59%;bottom:8.6%;height:38%;
+  display:grid;grid-template-columns:repeat(3,1fr);align-items:end;
+}
+.cw-slot {position:relative;width:100%;height:86%;display:flex;align-items:end;justify-content:center}
+.cw-slot:nth-child(2) {bottom:15%;height:94%}
+.cw-slot:disabled {opacity:1;cursor:default!important}
+.cw-empty {
+  display:grid;place-items:center;width:82%;height:clamp(29px,4.6dvh,43px);margin-bottom:4%;
+  background:#fff8e9cc;color:#bd6681;border:1.4px dashed #d58890;border-radius:50%;
+  font:23px system-ui;box-shadow:0 3px 0 #efb8a765;
+}
+.cw-slot[aria-pressed=true]::after {
+  content:"";position:absolute;inset:auto 0 -2% 0;height:40%;border-radius:50%;box-shadow:0 0 0 2px #d45081;
+}
+.cw-object {position:relative;display:block;max-height:100%;width:100%}
+.cw-object img {display:block;width:100%;height:auto;max-height:calc(11dvh + 7px);object-fit:contain;filter:drop-shadow(0 3px 1px #bc5f6c43)}
+.cw-pick {display:grid;min-height:0;padding:0 5% calc(var(--bottom) + 2.3dvh);
+  grid-template-rows:12% 1fr 10% 14% 17%;align-items:center;gap:.6dvh;
+}
+#candleRoom:not([data-mode=pick]) .cw-pick,[data-mode=pick] :is(.cw-live,.cw-speech) {display:none}
+.cw-tabs {
+  display:flex;position:relative;gap:3px;align-items:center;overflow-x:auto;min-width:0;margin-inline:-2.5%;
+  touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;
+}
+.cw-tabs::-webkit-scrollbar {display:none}
+#candleRoom .cw-tabs button {
+  flex:1 0 30px;min-height:clamp(32px,4.6dvh,44px);border-radius:24px;border:1px solid var(--cw-line);
+  background:#fff9f2ae;font-size:clamp(12px,3.6vw,17px);white-space:nowrap;
+}
+#candleRoom .cw-tabs [aria-pressed=true],#candlePanel [aria-pressed=true] {
+  background:linear-gradient(150deg,#ffafc7,#ffd4df);border-color:#dd6090;
+}
+.cw-grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc(50% - 4px);
+  gap:8px 6px;align-self:stretch;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:#eab5bf transparent;
+}
+#candleRoom .cw-grid button {
+  position:relative;display:grid;grid-template-rows:1fr auto;min-height:0;align-items:center;
+  border:1px solid #efb2bd;border-radius:16px;padding:6px 2px 4px;scroll-snap-align:start;
+  font-size:clamp(12px,3.6vw,17px);background:linear-gradient(155deg,#fff9efdf,#ffece571);
+}
+.cw-grid img {height:100%;width:91%;min-height:0;object-fit:contain;justify-self:center}
+#candleRoom .cw-grid button[aria-pressed=true] {
+  border-color:#ce4b78;background:#ffe1e5;box-shadow:inset 0 0 0 2px #fff8ed;
+}
+.cw-grid [aria-pressed=true]::after,.cw-tray div button::after {
+  content:"✓";position:absolute;right:0;top:0;border-radius:50%;border:1px solid #b23c6c;
+  font:600 15px/21px system-ui;width:21px;background:#ffbdd5;color:#8c204b;
+}
+.cw-summary,.cw-tray {display:flex;justify-content:space-between;align-items:center;height:100%}
+.cw-summary strong {font-size:clamp(14px,4vw,18px)}
+.cw-summary strong::before,.cw-primary::before,.cw-primary::after {content:"✧";margin-right:.4em}
+#candleRoom .cw-history {font-size:15px;display:flex;align-items:center;gap:8px;min-height:40px}
+.cw-history::after {content:"›";font-size:21px}
+.cw-history i {display:flex;transform:rotate(-9deg)}
+.cw-history i::before,.cw-history i::after {
+  content:"";width:10px;height:14px;border:1px solid #a84e72;
+  border-radius:4px 2px 0 1px;background:linear-gradient(120deg,#fff8e9,#ffbdd0);
+  transform:skewY(9deg);box-shadow:0 2px #ebb6bb;
+}
+.cw-history i::after {transform:skewY(-9deg);border-radius:2px 4px 1px 0}
+.cw-tray div {display:flex;height:100%;width:60%;gap:5%}
+#candleRoom .cw-tray div>* {
+  width:30%;position:relative;min-height:0;border:1px dashed #eeb0b8;border-radius:14px;
+  background:#fff9f3a3;padding:2px;
+}
+#candleRoom .cw-tray div button {border-style:solid}
+.cw-tray img {width:100%;height:100%;object-fit:contain}
+.cw-tray div button::after {content:"×";top:-4px;right:-5px;font:16px/19px system-ui;width:19px}
+#candleRoom [data-act=timer],#candleRoom .cw-live .cw-history {
+  min-height:43px;border:1px solid #d3889e;border-radius:30px;background:#fff8f2;padding:0 12px;font-size:15px;
+}
+#candleRoom .cw-primary {
+  width:66%;height:clamp(44px,6.5dvh,62px);justify-self:center;align-self:center;
+  background:linear-gradient(160deg,#ffb5c3,#ed719e 52%,#ffafbd);border-radius:60px;
+  border:1px solid #d24571;box-shadow:inset 0 0 0 3px #ffefed,0 3px 5px #cd698234;
+  color:#fffdf1;font-size:clamp(18px,5vw,23px);letter-spacing:.12em;text-shadow:0 1px 3px #b23c67;
+}
+.cw-primary::before,.cw-primary::after {content:"✦";color:#fff2a7;margin:0 .7em;font-size:.9em}
+.cw-primary:disabled {opacity:.75}
+#candleRoom:not([data-mode=pick]) .cw-page {grid-template-rows:calc(65% + var(--top)*.35) 1fr}
+#candleRoom:not([data-mode=pick]) .cw-girl {height:min(52%,calc(62% - var(--top) - 45px));width:70%;bottom:14%}
+#candleRoom:not([data-mode=pick]) .cw-table {height:25%;bottom:10.5%}
+#candleRoom:not([data-mode=pick]) .cw-object img {max-height:16dvh}
+#candleRoom:not([data-mode=pick]) .cw-cat {bottom:11%}
+#candleRoom .cw-speech {
+  position:absolute;left:9%;width:82%;height:calc(28% - var(--top)*.32);top:calc(55px + var(--top));
+  background:url("图片/雾糖奇遇/speech.webp") center/100% 100% no-repeat;
+  font-size:clamp(15px,4.2vw,21px);line-height:1.7;letter-spacing:.04em;padding:2% 12% 0;text-wrap:balance;
+}
+.cw-speech span {white-space:pre-line}
+#candleRoom:not([data-mode=pick]) .cw-speech::before {
+  content:"";position:absolute;inset:19% 13%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse,var(--cw-glow),transparent 72%);opacity:.24;z-index:-1;
+}
+#candleRoom .cw-speech {isolation:isolate}
+#candleRoom[data-mode=ending] .cw-window::before {
+  content:"";position:absolute;inset:52% 26% 0 -8%;pointer-events:none;
+  background:radial-gradient(ellipse,var(--cw-glow),transparent 68%);
+  opacity:.32;animation:cw-farewell 4.2s ease-out both;
+}
+@keyframes cw-farewell {from{opacity:0}35%{opacity:.54}to{opacity:0}}
+.cw-live {display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding-bottom:calc(var(--bottom) + 4dvh)}
+.cw-watch {display:flex;align-items:center;justify-content:space-around;width:76%;border-radius:48px;
+  border:1.5px solid #a44969;background:#fff9f1;height:clamp(46px,7dvh,68px)}
+.cw-watch time {font:600 clamp(24px,7vw,36px) Georgia,serif;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+#candleRoom .cw-watch button {min-height:44px;min-width:50px;font-size:15px}
+#candleRoom .cw-live .cw-history {width:49%;justify-content:center}
+[data-mode=ending] .cw-live {visibility:hidden}
+.cw-window,.cw-live {transition:opacity .5s}
+@media(max-height:680px) {
+  .cw-pick {padding-bottom:var(--bottom);gap:2px}
+  #candleRoom .cw-speech {font-size:14px;line-height:1.45;padding-inline:10%}
+  .cw-grid {gap:6px 4px}
+  #candleRoom .cw-grid button {padding:3px 2px}
+  #candleRoom .cw-history {min-height:30px}
+  .cw-page::before,.cw-page::after {width:21%}
+}
+
+#candlePanel {
+  margin:auto;width:min(92vw,410px);max-width:none;max-height:80dvh;
+  padding:18px 19px 24px;border:1px solid #cb7592;border-radius:28px;
+  background:radial-gradient(ellipse at top,#ffe3e6,transparent 44%),#fff8ef;
+  color:var(--cw-ink);box-shadow:inset 0 0 0 4px #fff7ee,inset 0 0 0 5px #f3bdc6,0 10px 40px #60355452;
+  font:600 16px/1.6 var(--cw-font);touch-action:pan-y;text-align:center;
+}
+#candlePanel::backdrop {background:#58305164;backdrop-filter:blur(3px)}
+#candlePanel header {display:flex;justify-content:space-between;align-items:center;padding-bottom:12px}
+#candlePanel header::before {content:"";width:44px;height:44px;background:url("图片/雾糖奇遇/bloom.webp") center/contain no-repeat}
+#candlePanel h2 {font-size:20px;letter-spacing:.08em}
+#candlePanel button,#candlePanel input {
+  color:inherit;border:1px solid #df99ac;background:#fff6f1;border-radius:15px;
+  min-height:44px;min-width:44px;padding:5px 8px;
+}
+#candlePanel input {flex:1;min-width:0;text-align:center;font:16px system-ui}
+#candlePanel header button {font-size:22px;border-radius:50%}
+#candlePanel :is(footer,form) {margin-top:18px;display:flex;gap:10px}
+#candlePanel footer button {flex:1}
+#candlePanel :is(footer,form) button:last-child {background:#ffc8d6;padding-inline:21px}
+.cw-replace,.cw-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#candlePanel .cw-replace button {font-size:14px;padding:5px 0}
+.cw-replace img,.cw-book figure img {display:block;width:94%;height:75px;object-fit:contain;margin:auto}
+.cw-inspect img {width:42%;max-height:20dvh;object-fit:contain}
+.cw-book {max-height:60dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.cw-book article {
+  display:grid;align-items:center;grid-template-columns:1fr auto;text-align:left;padding:8px 12px 14px;
+  border:1px solid #edb0bb;border-radius:16px;background:linear-gradient(#fffef8,#ffece4);
+}
+.cw-book article+article {margin-top:10px}
+.cw-book article p {color:#996270;font-size:14px}
+#candlePanel article button {background:none;border:none;font-size:14px}
+.cw-book article div {display:flex;grid-column:1/-1;gap:5%;margin-top:8px}
+.cw-book figure {width:30%;text-align:center;font-size:14px}
+.cw-book figure img {height:66px}
+
+/* 透明物件上的光层和逐个飘散的微粒 */
+[data-mode=lit] .cw-object {animation:cw-arrive 1.35s ease-out both}
+[data-mode=lit] .cw-slot:first-child .cw-object {animation-delay:.25s}
+[data-mode=lit] .cw-slot:last-child .cw-object {animation-delay:.48s}
+@keyframes cw-arrive {from{opacity:.55}to{opacity:1}}
+.cw-object[data-fx] {--light:#ffda81;--spark:#fff4bd}
+.cw-object[data-fx=petal],.cw-object[data-fx=fruit],.cw-object[data-fx=purr] {--light:#ff9ca3;--spark:#ffe0da}
+.cw-object[data-fx=mist],.cw-object[data-fx=moon],.cw-object[data-fx=pearl] {--light:#b7daff;--spark:#fffdf6}
+.cw-object[data-fx=prism],.cw-object[data-fx=feather],.cw-object[data-fx=wing] {--light:#c9a6ff;--spark:#fff3ff}
+.cw-object[data-fx=leaf] {--light:#cbec85;--spark:#fffddd}
+#candleRoom:not([data-mode=pick]) .cw-object::before {
+  content:"";position:absolute;inset:-49%;border-radius:50%;
+  background:radial-gradient(closest-side,var(--light),transparent);animation:cw-soft 3.8s ease-in-out infinite alternate;
+}
+.cw-object i,.cw-object b,.cw-object em,.cw-object small {position:absolute;pointer-events:none}
+.cw-object i {width:95%;aspect-ratio:1;left:2.5%;top:0;
+  background:radial-gradient(closest-side,#ffffe6 1%,#fff8d860 38%,transparent 99%);
+  animation:cw-soft 2.6s ease-in-out infinite alternate;
+}
+@keyframes cw-soft {from{opacity:.35;transform:scale(.82)}to{opacity:.92;transform:scale(1.09)}}
+[data-fx=flame] i {
+  width:26%;height:38%;left:37%;top:-32%;transform-origin:center bottom;
+  background:radial-gradient(ellipse at 50% 73%,#fffff8 17%,#fff5a4 48%,#ffac49 83%);
+  clip-path:polygon(50% 0,63% 19%,87% 43%,96% 59%,95% 73%,86% 86%,69% 96%,50% 100%,31% 96%,14% 86%,5% 73%,4% 59%,13% 43%,37% 19%);
+  animation:cw-fire 1.45s ease-in-out infinite alternate;
+}
+#candleRoom:not([data-mode=pick]) [data-fx=flame]::before {
+  inset:-104% -41% 37%;background:radial-gradient(closest-side,#fffbd4 0%,#ffca60a1 32%,#ffd79300);
+}
+@keyframes cw-fire {0%{transform:rotate(-5deg) scale(.96,.95)}48%{transform:rotate(4deg) scale(1,1.06)}100%{transform:rotate(-2deg) scale(.94,1)}}
+[data-fx=prism] i {
+  background:conic-gradient(from 20deg,transparent,#ffabcc,#b3eaff,#ffffbe,#c4b6ff,transparent);
+  clip-path:polygon(10% 36%,35% 43%,50% 9%,65% 43%,89% 34%,75% 88%,21% 88%);
+  animation:cw-refract 5s ease-in-out infinite alternate;
+}
+@keyframes cw-refract {from{opacity:.18;filter:hue-rotate(0)}to{opacity:.68;filter:hue-rotate(160deg)}}
+[data-fx=moon] i {width:76%;left:12%;box-shadow:inset 13px 0 12px #fff9a4;border-radius:50%;animation-duration:5s}
+[data-fx=star] i,[data-fx=sun] i {
+  top:-12%;background:linear-gradient(40deg,#ffd384,white,#fff6cd);
+  clip-path:polygon(50% 0,55% 43%,100% 50%,55% 57%,50% 100%,45% 57%,0 50%,45% 43%);
+}
+[data-fx=star] i {animation-duration:1.6s}
+[data-fx=mist] i {width:126%;left:-13%;height:87%;background:radial-gradient(ellipse,#fffce9 2%,#f3faff88 40%,transparent 72%)}
+[data-fx=petal] i {top:3%;background:radial-gradient(closest-side,#fffef3 5%,#ffec95ad 25%,#ffceca44 60%,transparent)}
+[data-fx=pearl] i {top:16%}
+[data-fx=feather] i {height:92%;transform-origin:center bottom;background:radial-gradient(ellipse,#fffaee9e,transparent 64%)}
+.cw-object :is(b,em,small) {
+  width:18%;aspect-ratio:1;left:2%;top:33%;opacity:0;
+  background:radial-gradient(#fff,var(--spark) 60%,var(--light));
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  animation:cw-twinkle 3.2s ease-in-out infinite;
+}
+.cw-object em {left:79%;top:54%;animation-delay:-1.65s;width:14%}
+.cw-object small {left:62%;top:7%;animation-delay:-.84s;width:21%}
+[data-fx=flame] :is(b,em,small) {display:none}
+[data-fx=mist] :is(b,em,small) {animation-name:cw-float}
+[data-fx=fruit] :is(b,em,small),[data-fx=pearl] :is(b,em,small) {clip-path:circle(26%)}
+@keyframes cw-twinkle {0%,80%,100%{opacity:0;transform:scale(.25)}39%{opacity:1;transform:rotate(25deg)}}
+@keyframes cw-float {0%{opacity:0}46%{opacity:1}100%{transform:translateY(-32px) rotate(52deg);opacity:0}}
+[data-mode=ending] .cw-object {animation:cw-away 2.35s forwards}
+[data-mode=ending] .cw-object img {animation:cw-dissolve 1.65s forwards}
+[data-mode=ending] .cw-object i {animation:cw-dissolve 1.25s forwards}
+[data-mode=ending] .cw-object :is(b,em,small) {
+  display:block;animation:cw-scatter 2.1s ease-out both;
+  --dx:-19px;--dy:-61px;
+}
+[data-mode=ending] .cw-object em {--dx:27px;--dy:-42px;animation-delay:.18s}
+[data-mode=ending] .cw-object small {--dx:11px;--dy:-84px;animation-delay:.32s}
+[data-mode=ending] :is([data-fx=petal],[data-fx=wing],[data-fx=leaf]) :is(b,em,small) {
+  clip-path:none;border-radius:80% 0 80% 10%;background:linear-gradient(45deg,#fff3db,var(--light));
+  animation-name:cw-petals;
+}
+[data-mode=ending] [data-fx=feather] :is(b,em,small) {
+  width:32%;height:40%;clip-path:none;background:url("图片/雾糖奇遇/feather.webp") top center/100% auto no-repeat;
+  mask-image:linear-gradient(black 65%,transparent 85%);
+}
+[data-mode=ending] [data-fx=mist] :is(b,em,small),[data-mode=ending] [data-fx=flame] :is(b,em,small) {
+  width:75%;left:15%;clip-path:none;border-radius:50%;
+  background:radial-gradient(closest-side,#fffde7cf,transparent);
+}
+@keyframes cw-away {0%,52%{opacity:1}100%{opacity:0}}
+@keyframes cw-dissolve {to{opacity:0;transform:translateY(-7px);filter:brightness(1.45) blur(3px)}}
+@keyframes cw-scatter {0%{opacity:0}25%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(58deg)}}
+@keyframes cw-petals {0%{opacity:0}36%{opacity:1;transform:translateY(-24px) rotate(52deg)}100%{opacity:0;transform:translate(var(--dx),40px) rotate(224deg)}}
+@media(prefers-reduced-motion:reduce) {
+  #candleRoom *,#candleRoom *::before {animation:none!important;transition:none!important}
+  [data-mode=ending] .cw-object {opacity:0}
+}

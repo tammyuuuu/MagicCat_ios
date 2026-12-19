@@ -191,12 +191,12 @@ window.MysticRitual = (() => {
     let frame,next=startTime,ended=false;
     const tick=now=>{
       if(ended)return;
-      if(now-startTime>=duration)return finish();
+      if(now-startTime>=duration)return finish(true);
       if(now>=next){
         // 按实际时间推进，慢帧直接跳过，避免连续补画。
         next+=interval*(1+Math.floor((now-next)/interval));
         try { render(reduced?6.8+(now-startTime)/duration*2.55:(now-startTime)/1000); }
-        catch(error){console.warn(error);finish();return;}
+        catch(error){console.warn(error);finish(false);return;}
       }
       frame=requestAnimationFrame(tick);
     };
@@ -206,9 +206,8 @@ window.MysticRitual = (() => {
     circle.classList.add('ms-lit');
     if(state.wish?.text)letter.classList.add('ms-writing');
     frame=requestAnimationFrame(tick);
-    const timeout=setTimeout(finish,duration+250);
     return ()=>{
-      ended=true;clearTimeout(timeout);cancelAnimationFrame(frame);
+      ended=true;cancelAnimationFrame(frame);
       canvas.remove();note.remove();
       nav.forEach(el=>el.inert=false);
       document.body.classList.remove('ms-ceremony');

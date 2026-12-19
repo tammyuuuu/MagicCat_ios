@@ -11,12 +11,12 @@ body:not([data-theme]) {
   --ms-highlight:linear-gradient(155deg,#ffddb4,#ffc8d3);
   --ms-plum:#582950;
 }
-body:not([data-theme]) :is(#mysticSheet,.ms-question,#themeSheet,.wallpaper-preview,.layout-save-card,#statusToast) {
+body:not([data-theme]) :is(#mysticSheet,.ms-question,.layout-save-card,#statusToast) {
   background:var(--ms-panel);color:var(--mind-ink);border:1px solid var(--ms-edge);
   font-family:var(--ms-font);box-shadow:var(--ms-shadow);
 }
-body:not([data-theme]) :is(#mysticSheet,.ms-question,.wallpaper-preview)::backdrop,
-body:not([data-theme]) :is(#themeSheetBackdrop,#layoutSaveDialog) {
+body:not([data-theme]) :is(#mysticSheet,.ms-question)::backdrop,
+body:not([data-theme]) #layoutSaveDialog {
   background:#120820aa;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
 }
 body:not([data-theme]) #mysticSheet {
@@ -30,7 +30,7 @@ body:not([data-theme]) #mysticSheet {
 #mysticSheet:has(.ms-gems) {--ms-emblem:url("图片/星夜紫晶/crystal1.webp")}
 #mysticSheet:has(textarea) {--ms-emblem:url("图片/星夜紫晶/quill.webp")}
 #mysticSheet h2,.ms-question h2 {font:600 20px/1.4 var(--ms-font);letter-spacing:.12em;color:#ffe5bd}
-#mysticSheet header button,body:not([data-theme]) .wallpaper-preview .wp-preview-close {
+#mysticSheet header button {
   background:#391c47a6;border:1px solid var(--mind-line);border-radius:50%;color:#ffe4c3;
   width:44px;height:44px;font-size:23px;line-height:1;
 }
@@ -100,25 +100,6 @@ body:not([data-theme]) #layoutSaveDialog #layoutNameInput {background:#2e1739!im
 body:not([data-theme]) #recordPage {background:var(--ms-night);color:var(--ms-gold);font-family:var(--ms-font)}
 body:not([data-theme]) #recordPage :is(input,textarea) {background:var(--ms-paper);color:var(--ms-plum);border:1px solid var(--ms-edge);border-radius:12px}
 body:not([data-theme]) #recordPage :is(.rp-title,label,.rp-btn) {color:var(--ms-gold);border-color:var(--ms-edge)}
-/* 壁纸页只显示这一主题的三张预览，缩短原来的第二行空位。 */
-body:not([data-theme]) #themeSheet {
-  --ui-gold:#ffd596;--ui-gold-text:#ffe1b6;--ui-purple-text:#ffe8e0;
-  --ui-purple:#f1bbcd88;--ui-bg:#422752;
-  height:auto;max-height:calc(100dvh - 76px - env(safe-area-inset-top));overflow-y:auto;
-  width:min(100%,520px);margin:auto;border-radius:26px 26px 0 0;padding-top:23px;
-}
-body:not([data-theme]) #themeSheet .ts-title {font:600 20px var(--ms-font);letter-spacing:.08em;color:var(--ms-gold)}
-body:not([data-theme]) #themeSheet .ts-list .ts-meta b {font-size:13px}
-body:not([data-theme]) #themeSheet .wallpaper-section {flex:none;border-top:1px solid var(--mind-line);padding:14px 0 0}
-body:not([data-theme]) #themeSheet .wallpaper-options {grid-template-rows:clamp(145px,29dvh,260px);flex:none}
-body:not([data-theme]) #themeSheet .wallpaper-option {font:13px var(--ms-font);border-radius:14px}
-body:not([data-theme]) #themeSheet .wallpaper-note {font:13px system-ui;opacity:.9}
-body:not([data-theme]) #themeSheet .wallpaper-section h3 {font-size:17px;color:var(--ms-gold)}
-body:not([data-theme]) .wallpaper-preview {--ui-bg:#392348;--ui-purple-text:#ffead7;--ui-gold-text:#ffd9ac;--ui-purple:#e1abce7a;--ui-gold:#ebbc86;touch-action:pan-y}
-body:not([data-theme]) .wallpaper-preview footer {gap:4px;flex-wrap:wrap}
-body:not([data-theme]) .wallpaper-preview footer>* {padding:8px 11px;min-height:44px}
-
-
 /* 长文收藏馆。背景安静，查询与练习用深色控件，正文使用浅色信纸。 */
 body:not([data-theme]).mode-love #lovePreview .love-library {
   --ms-charm:url("图片/星夜紫晶/star-gold.webp");
@@ -236,4 +217,3 @@ body:not([data-theme]) #loveImmersion .sats-focus-stage {touch-action:pan-y}
   #mysticSheet .ms-gems {grid-template-columns:repeat(3,minmax(0,1fr))}
   .ms-potions small {font-size:11px}
 }
-

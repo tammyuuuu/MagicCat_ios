@@ -15,6 +15,7 @@
       offerUpdate(registration);
       registration.addEventListener('updatefound',()=>{const installing=registration.installing;installing?.addEventListener('statechange',()=>{if(installing.state==='installed')offerUpdate(registration);});});
       let lastUpdateCheck = Date.now();
+      if (registration.active) registration.update().then(() => offerUpdate(registration)).catch(() => {});
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           offerUpdate(registration);

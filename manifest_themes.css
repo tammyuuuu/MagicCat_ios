@@ -1,0 +1,234 @@
+/* 显化之境专用。弹窗使用当前主题的画框，徽章始终指向各自的主题。 */
+#themeSheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  --ts-size: min(94vw, 384px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px));
+  width: var(--ts-size);
+  height: min(calc(var(--ts-size) * 1.08), calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px));
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent var(--ts-frame) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 12px 18px #160c204d);
+  color: var(--ts-ink);
+  font: 600 16px/1.25 "Songti SC", "STSong", "SimSun", serif;
+  container-type: inline-size;
+  touch-action: pan-y;
+}
+#themeSheet::backdrop {
+  background: #1b102655;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+#themeSheet header {
+  position: absolute;
+  inset: 13.5% 8% auto;
+  height: 12%;
+  display: grid;
+  place-items: center;
+}
+#themeSheet .ts-title {
+  font-size: 6.35cqw;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-indent: .14em;
+}
+#themeSheet button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+#themeSheet button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+#themeSheet .ts-close {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border-radius: 50%;
+  font: 22px/1 Georgia, serif;
+}
+#themeSheet .ts-close::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  border-radius: inherit;
+  border: 1px solid;
+}
+#themeSheet .ts-list {
+  position: absolute;
+  inset: 28% 10% 14%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2.4cqw;
+}
+#themeSheet .ts-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1cqw;
+  background: var(--ts-card) center / 100% 100% no-repeat;
+  font-size: 4.7cqw;
+  letter-spacing: .07em;
+  text-indent: .07em;
+  white-space: nowrap;
+}
+#themeSheet .ts-card:active {transform: scale(.975)}
+#themeSheet .ts-swatch {
+  width: 17.2cqw;
+  height: 17.2cqw;
+  background: center / contain no-repeat;
+}
+#themeSheet .ts-swatch--mystic {background-image: url("图片/显化之境/mystic-badge.webp")}
+#themeSheet .ts-swatch--noir {background-image: url("图片/显化之境/noir-badge.webp")}
+#themeSheet .ts-swatch--parchment {background-image: url("图片/显化之境/parchment-badge.webp")}
+#themeSheet .ts-swatch--dopamine {background-image: url("图片/显化之境/dopamine-badge.webp")}
+#themeSheet .ts-check {
+  display: none;
+  position: absolute;
+  top: 11%;
+  right: 9%;
+  width: 4cqw;
+  height: 4cqw;
+}
+#themeSheet [aria-pressed=true] .ts-check {display: block}
+
+/* 星夜紫晶 */
+body:not([data-theme]) #themeSheet {
+  --ts-frame: url("图片/显化之境/mystic-panel.webp");
+  --ts-card: url("图片/显化之境/mystic-card.webp");
+  --ts-ink: #fff0d1;
+  text-shadow: 0 1px 3px #301337;
+}
+body:not([data-theme]) #themeSheet .ts-title {
+  color: #ffe2ae;
+  text-shadow: 0 1px 2px #36154c, 0 0 10px #f9a3db88;
+}
+body:not([data-theme]) #themeSheet .ts-close::before {
+  background: radial-gradient(circle at 40% 25%,#ad71a5,#572967 70%);
+  border-color: #f3ca8b;
+  box-shadow: 0 0 0 2px #3a1939, 0 0 0 3px #dfb678;
+}
+body:not([data-theme]) #themeSheet .ts-card {
+  gap: .6cqw;
+  text-shadow: 0 1px 2px #35123e;
+}
+body:not([data-theme]) #themeSheet .ts-card[aria-pressed=true] {
+  filter: brightness(1.09) drop-shadow(0 0 4px #ffbb91);
+}
+body:not([data-theme]) #themeSheet .ts-check {
+  width: 6cqw;
+  height: 6cqw;
+  right: 8%;
+  top: 21%;
+  background: url("图片/星夜紫晶/star-gold.webp") center / contain no-repeat;
+}
+
+/* 霜白墨羽 */
+body[data-theme="noir"] #themeSheet {
+  --ts-frame: url("图片/显化之境/noir-panel.webp");
+  --ts-card: url("图片/显化之境/noir-card.webp");
+  --ts-ink: #19191a;
+}
+body[data-theme="noir"] #themeSheet::backdrop {background: #1d1c2047}
+body[data-theme="noir"] #themeSheet header {top: 11%}
+body[data-theme="noir"] #themeSheet .ts-title {
+  letter-spacing: .24em;
+  text-indent: .24em;
+  font-weight: 500;
+}
+body[data-theme="noir"] #themeSheet .ts-close::before {content: none}
+body[data-theme="noir"] #themeSheet .ts-close {font-size: 28px}
+body[data-theme="noir"] #themeSheet .ts-list {
+  inset: 25% 11% 17%;
+  gap: 3cqw;
+}
+body[data-theme="noir"] #themeSheet .ts-card {font-size: 4.5cqw}
+body[data-theme="noir"] #themeSheet [aria-pressed=true] {
+  filter: drop-shadow(0 0 .6px #161618) drop-shadow(0 0 .6px #161618);
+}
+body[data-theme="noir"] #themeSheet .ts-check {
+  background: #19191a;
+  clip-path: polygon(50% 0,58% 40%,93% 50%,58% 60%,50% 100%,42% 60%,7% 50%,42% 40%);
+}
+
+/* 琥珀秘卷 */
+body[data-theme="parchment"] #themeSheet {
+  --ts-frame: url("图片/显化之境/parchment-panel.webp");
+  --ts-card: url("图片/显化之境/parchment-card.webp");
+  --ts-ink: #4d180f;
+  font-family: var(--ar-font);
+}
+body[data-theme="parchment"] #themeSheet .ts-list {inset: 26% 10% 16%}
+body[data-theme="parchment"] #themeSheet .ts-close::before {
+  background: url("图片/琥珀秘卷/badge.webp") center / contain no-repeat;
+  border: 0;
+  inset: 4px;
+}
+body[data-theme="parchment"] #themeSheet .ts-card {font-size: 5.2cqw}
+body[data-theme="parchment"] #themeSheet [aria-pressed=true] {
+  border-radius: 2cqw;
+  box-shadow: inset 0 0 0 2px #995217;
+  filter: saturate(1.18) brightness(.96);
+}
+body[data-theme="parchment"] #themeSheet .ts-check {
+  background: #781e0a;
+  top: 15%;
+  right: 10%;
+  clip-path: polygon(50% 0,67% 33%,100% 50%,67% 67%,50% 100%,33% 67%,0 50%,33% 33%);
+}
+
+/* 雾糖奇遇 */
+body[data-theme="dopamine"] #themeSheet {
+  --ts-frame: url("图片/显化之境/dopamine-panel.webp");
+  --ts-card: url("图片/显化之境/dopamine-card.webp");
+  --ts-ink: #91445e;
+}
+body[data-theme="dopamine"] #themeSheet header {top: 14.5%;right: 10%;left: 10%}
+body[data-theme="dopamine"] #themeSheet .ts-close::before {
+  background: #fff5ee;
+  border: 1px dashed #cf7e91;
+  box-shadow: 0 0 0 3px #fcd3d8;
+}
+body[data-theme="dopamine"] #themeSheet .ts-list {inset: 28% 12% 17%}
+body[data-theme="dopamine"] #themeSheet .ts-card {gap: .65cqw}
+body[data-theme="dopamine"] #themeSheet [aria-pressed=true] {
+  filter: drop-shadow(0 0 1px #be536f) drop-shadow(0 1px 3px #e8889f);
+}
+body[data-theme="dopamine"] #themeSheet .ts-check {
+  top: 29%;
+  right: 11%;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  transform: rotate(-45deg) scale(.77);
+  background: #d96987;
+  border-radius: 0 0 0 16%;
+}
+body[data-theme="dopamine"] #themeSheet .ts-check::before,
+body[data-theme="dopamine"] #themeSheet .ts-check::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+}
+body[data-theme="dopamine"] #themeSheet .ts-check::before {top: -50%;bottom: 50%}
+body[data-theme="dopamine"] #themeSheet .ts-check::after {left: 50%;right: -50%}

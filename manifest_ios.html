@@ -14,6 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="魔法猫">
   <meta name="theme-color" content="#0d001a">
   <link rel="stylesheet" href="world_switch.css">
+  <link rel="stylesheet" href="manifest_themes.css">
   <title>魔法猫</title>
   <style>
     :root {
@@ -1553,7 +1554,9 @@ body.ritual-special #ritualStage #lovePreview { padding-top: calc(4px + env(safe
 
       top: calc(12px + env(safe-area-inset-top));
 
-      right: 12px;
+      left: 50%;
+
+      transform: translateX(-50%);
 
       z-index: 999;
 
@@ -1595,7 +1598,7 @@ body.ritual-special #ritualStage #lovePreview { padding-top: calc(4px + env(safe
 
     .ui-nav-link:hover, .ui-nav-link:active { border-color: #b080ff; color: #e0ccff; box-shadow: 0 0 14px rgba(176,128,255,.35); }
 
-    /* ----- 配色入口（顶部居中，点开底部色卡面板） ----- */
+    /* ----- 右上角主题选择入口 ----- */
 
     #themeToggle {
 
@@ -1603,9 +1606,7 @@ body.ritual-special #ritualStage #lovePreview { padding-top: calc(4px + env(safe
 
       top: calc(14px + env(safe-area-inset-top));
 
-      left: 50%;
-
-      transform: translateX(-50%);
+      right: calc(12px + env(safe-area-inset-right, 0px));
 
       z-index: 1401;   /* 高于遮罩，面板打开时仍可点按收起 */
 
@@ -1635,7 +1636,7 @@ body.ritual-special #ritualStage #lovePreview { padding-top: calc(4px + env(safe
 
     }
 
-    #themeToggle:active { transform: translateX(-50%) scale(.94); }
+    #themeToggle:active { transform: scale(.94); }
 
     #themeToggle[aria-expanded="true"] { border-color: var(--ui-gold); color: var(--ui-gold-text); }
 
@@ -1653,149 +1654,7 @@ body.ritual-special #ritualStage #lovePreview { padding-top: calc(4px + env(safe
 
     }
 
-    /* ----- 底部色卡面板 ----- */
-
-    #themeSheetBackdrop { position: fixed; inset: 0; z-index: 1399; background: transparent; display: none; }
-
-    #themeSheetBackdrop.open { display: block; }
-
-    #themeSheet {
-
-      position: fixed; left: 0; right: 0; bottom: 0;
-
-      z-index: 1400;
-
-      padding: 15px 16px calc(16px + env(safe-area-inset-bottom));
-
-      border-radius: 22px 22px 0 0;
-
-      border-top: 2px solid var(--ui-purple);
-
-      background: var(--ui-bg);
-
-      color: var(--ui-purple-text);
-
-      backdrop-filter: blur(16px);
-
-      box-shadow: 0 -12px 34px rgba(0,0,0,.34);
-
-      transform: translateY(105%);
-
-      visibility: hidden;
-
-      touch-action: manipulation;
-
-      transition: transform .4s cubic-bezier(.25,1,.5,1), visibility .4s;
-
-    }
-
-    #themeSheet.open { transform: translateY(0); visibility: visible; }
-
-    #themeSheet .ts-title {
-
-      text-align: center;
-
-      font-size: 13px; letter-spacing: 5px;
-
-      padding-bottom: 11px; margin-bottom: 11px;
-
-      border-bottom: 1px solid var(--ui-purple);
-
-      opacity: .8;
-
-    }
-
-    #themeSheet .ts-list { display: grid; gap: 9px; }
-
-    #themeSheet .ts-card {
-
-      width: 100%; min-height: 62px;
-
-      display: flex; align-items: center; gap: 14px;
-
-      padding: 8px 15px;
-
-      border-radius: 15px;
-
-      border: 2px solid var(--ui-purple);
-
-      background: rgba(0,0,0,.14);
-
-      color: inherit; font-family: inherit;
-
-      text-align: left; cursor: pointer;
-
-      -webkit-tap-highlight-color: transparent;
-
-      transition: transform .2s, border-color .2s, background .2s;
-
-    }
-
-    #themeSheet .ts-card:active { transform: scale(.985); }
-
-    #themeSheet .ts-card.active { border-color: var(--ui-gold); background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px var(--ui-gold); }
-
-    #themeSheet .ts-swatch { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,.4); }
-
-    #themeSheet .ts-swatch--mystic { background: #8f62d1; border-color: #d4b35f; }
-
-    #themeSheet .ts-swatch--noir { background: #fffdf9; border-color: rgba(23,23,26,.42); }
-
-    #themeSheet .ts-swatch--parchment { background: #4a1722; border-color: #c9a454; }
-
-    #themeSheet .ts-swatch--dopamine { background: #f2a8c5; border-color: #e598b8; }
-
-    #themeSheet .ts-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-
-    #themeSheet .ts-meta b { font-size: 14px; font-weight: 400; letter-spacing: 2px; }
-
-    #themeSheet .ts-meta em { font-style: normal; font-size: 10px; letter-spacing: 1px; opacity: .62; }
-
-    #themeSheet .ts-check { margin-left: auto; font-size: 13px; opacity: 0; transition: opacity .2s; }
-
-    #themeSheet .ts-card.active .ts-check { opacity: 1; }
-    /* ----- 面板与入口的「框」跟随当前背景的材质语言 ----- */
-    /* 霜白墨羽：象牙白实底 + 墨色双线框 + 轻投影（无发光） */
-    body[data-theme="noir"] #themeToggle { background: rgba(255,253,249,.86); border: 2px solid #17171a; color: #17171a; box-shadow: 0 5px 14px rgba(0,0,0,.1); }
-    body[data-theme="noir"] #themeSheet { background: rgba(255,253,249,.985); border: 2px solid #17171a; border-bottom: 0; box-shadow: 0 -10px 30px rgba(0,0,0,.16), inset 0 0 0 1px rgba(255,255,255,.8); backdrop-filter: none; }
-    body[data-theme="noir"] #themeSheet::before { content:''; position:absolute; inset:7px 7px 0; border:1px solid rgba(23,23,26,.28); border-bottom:0; border-radius:15px 15px 0 0; pointer-events:none; }
-    body[data-theme="noir"] #themeSheet .ts-title { border-bottom-color: rgba(23,23,26,.3); color: #17171a; }
-    body[data-theme="noir"] #themeSheet .ts-card { background: #f4f1eb; border: 2px solid rgba(23,23,26,.42); box-shadow: none; }
-    body[data-theme="noir"] #themeSheet .ts-card.active { background: #fff; border-color: #17171a; box-shadow: inset 0 0 0 1px #17171a; }
-    body[data-theme="noir"] #themeSheet .ts-check { color: #17171a; }
-
-    /* 琥珀秘卷：深浅双色珐琅 + 古铜双圈包边 + 内发光 */
-    body[data-theme="parchment"] #themeToggle { background: radial-gradient(circle at 36% 28%,rgba(255,231,165,.12),transparent 23%),radial-gradient(circle,#54202c 0 58%,#251318 72%); border: 2px solid #b89049; color: #efd584; box-shadow: 0 6px 17px rgba(0,0,0,.38),0 0 0 2px rgba(66,39,22,.85),0 0 0 3px rgba(202,163,82,.35),inset 0 0 10px rgba(238,198,105,.09); }
-    body[data-theme="parchment"] #themeSheet { background: linear-gradient(145deg,rgba(58,20,28,.985),rgba(16,38,34,.985)); border: 2px solid #b89049; border-bottom: 0; color: #f2dc9c; box-shadow: 0 -10px 34px rgba(0,0,0,.5),0 0 0 2px rgba(66,39,22,.85),0 0 0 3px rgba(202,163,82,.3),inset 0 0 24px rgba(238,198,105,.06); backdrop-filter: none; }
-    body[data-theme="parchment"] #themeSheet::before { content:''; position:absolute; inset:7px 7px 0; border:1px solid rgba(221,181,92,.3); border-bottom:0; border-radius:15px 15px 0 0; pointer-events:none; }
-    body[data-theme="parchment"] #themeSheet .ts-title { border-bottom-color: rgba(203,167,92,.5); color: #ead18e; }
-    body[data-theme="parchment"] #themeSheet .ts-card { background: linear-gradient(145deg,rgba(84,31,42,.86),rgba(27,58,52,.8)); border: 2px solid rgba(190,151,79,.62); color: #f0d99a; box-shadow: inset 0 0 10px rgba(215,175,91,.05); }
-    body[data-theme="parchment"] #themeSheet .ts-card.active { background: linear-gradient(145deg,rgba(102,38,52,.95),rgba(32,70,63,.9)); border-color: #e0c174; color: #fff0bd; box-shadow: inset 0 0 0 1px rgba(240,208,128,.4),0 0 16px rgba(203,167,92,.2); }
-    body[data-theme="parchment"] #themeSheet .ts-check { color: #efd584; }
-
-    /* 雾糖奇遇：雾白磨砂玻璃 + 糖果细边 + 内侧白线 */
-    body[data-theme="dopamine"] #themeToggle { background: radial-gradient(circle at 35% 26%,rgba(255,255,255,.95),rgba(255,255,255,.58) 42%,rgba(244,246,250,.7)); border: 2px solid #c5a9dc; color: #68758a; box-shadow: 0 6px 15px rgba(112,129,151,.13),inset 0 0 0 2px rgba(255,255,255,.62); }
-    body[data-theme="dopamine"] #themeSheet { background: linear-gradient(180deg,rgba(255,255,255,.97),rgba(246,248,251,.95)); border: 2px solid #a9cfe3; border-bottom: 0; color: #68758a; box-shadow: 0 -10px 30px rgba(112,129,151,.2),inset 0 0 0 2px rgba(255,255,255,.7); }
-    body[data-theme="dopamine"] #themeSheet .ts-title { border-bottom-color: rgba(145,203,230,.42); color: #607c91; }
-    body[data-theme="dopamine"] #themeSheet .ts-card { background: rgba(255,255,255,.86); border: 2px solid rgba(151,190,215,.55); box-shadow: 0 4px 11px rgba(112,129,151,.08),inset 0 0 0 1px rgba(255,255,255,.7); }
-    body[data-theme="dopamine"] #themeSheet .ts-card.active { background: #fff; border-color: #e598b8; box-shadow: 0 6px 16px rgba(223,114,165,.18),inset 0 0 0 1px rgba(255,255,255,.8); }
-    body[data-theme="dopamine"] #themeSheet .ts-check { color: #df72a5; }
-
-    /* ----- 面板与入口按钮的各主题细化 ----- */
-
-    /* ----- 进入丰盛 / 爱 仪式时收起配色入口（与 web 一致） ----- */
-
-    body.ritual-special #themeToggle,
-
-    body.ritual-special #themeSheet,
-
-    body.ritual-special #themeSheetBackdrop,
-
-    body.mode-love #themeToggle {
-
-      opacity: 0; visibility: hidden; pointer-events: none;
-
-    }
+    body.ritual-special #themeToggle, body.mode-love #themeToggle {opacity:0;visibility:hidden;pointer-events:none}
 
     /* ===== 以下四套配色的组件级规则，从 web 显化之境移植 ===== */
     body[data-theme="noir"] { --ui-bg:rgba(255,253,249,.9);--ui-purple-text:#242429;color:#242429;background:#faf9f6; }
@@ -2075,13 +1934,13 @@ body[data-theme="noir"] #themeToggle:is([aria-expanded="true"], :focus-visible, 
   body #themeToggle:hover {
     --paw-rim: var(--paw-hover-rim);
     box-shadow: var(--paw-hover-shadow);
-    transform: translateX(-50%) scale(1.08);
+    transform: scale(1.08);
   }
   body[data-theme="noir"] #themeToggle:hover { background: #17171a; }
   body[data-theme="parchment"] #themeToggle:hover { filter: brightness(1.1); }
-  body[data-theme="dopamine"] #themeToggle:hover { filter: brightness(1.02); transform: translateX(-50%) scale(1.07); }
+  body[data-theme="dopamine"] #themeToggle:hover { filter: brightness(1.02); transform: scale(1.07); }
 }
-body #themeToggle:active { transform: translateX(-50%) scale(.95); }
+body #themeToggle:active { transform: scale(.95); }
 body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) {
   body #themeToggle { transition: none; }
@@ -2092,6 +1951,7 @@ body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-off
 <link rel="stylesheet" href="love_library.css">
 <link rel="stylesheet" href="altar_mind.css">
 <link rel="stylesheet" href="mystic_altar.css">
+<link rel="stylesheet" href="noir_pendulum.css">
 </head>
 <body data-world="west">
 <script>
@@ -2101,6 +1961,7 @@ body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-off
   var BG = { mystic: '#0d001a', noir: '#faf9f6', parchment: '#160b0d', dopamine: '#f8f7f4' };
   var t = 'mystic';
   try { t = localStorage.getItem('magiccat_reading_theme') || 'mystic'; } catch (e) {}
+  if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('theme') === 'noir') t = 'noir';
   if (THEMES.indexOf(t) < 0) t = 'mystic';
   if (t !== 'mystic') document.body.setAttribute('data-theme', t);
   document.documentElement.style.backgroundColor = BG[t];
@@ -2286,8 +2147,8 @@ body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-off
   <a class="ui-nav-link" href="reading_ios.html">黑猫占卜桌</a>
 </div>
 
-<!-- 配色入口：一颗按钮 + 底部色卡面板 -->
-<button id="themeToggle" type="button" aria-label="切换页面配色" aria-expanded="false" aria-controls="themeSheet">
+<!-- 显化之境主题选择 -->
+<button id="themeToggle" type="button" aria-label="切换显化主题" aria-haspopup="dialog" aria-expanded="false" aria-controls="themeSheet">
   <svg class="theme-paw-icon" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
     <defs><clipPath id="themePawClip"><circle cx="50" cy="50" r="47"/></clipPath></defs>
     <g clip-path="url(#themePawClip)" stroke="none">
@@ -2301,32 +2162,31 @@ body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-off
     <circle class="paw-ring" cx="50" cy="50" r="47"/>
   </svg>
 </button>
-<div id="themeSheetBackdrop"></div>
-<section id="themeSheet" role="dialog" aria-modal="true" aria-label="页面配色">
-  <div class="ts-title">页 面 配 色</div>
+<dialog id="themeSheet" aria-labelledby="manifestThemeTitle">
+  <header><h2 class="ts-title" id="manifestThemeTitle">显化之境</h2><button type="button" class="ts-close" aria-label="关闭主题选择">×</button></header>
   <div class="ts-list">
     <button class="ts-card" type="button" data-theme="mystic" aria-pressed="false">
       <span class="ts-swatch ts-swatch--mystic"></span>
-      <span class="ts-meta"><b>星夜紫晶</b><em>星雨 · 紫晶 · 月光</em></span>
-      <span class="ts-check">✦</span>
+      <span>星夜紫晶</span>
+      <span class="ts-check" aria-hidden="true"></span>
     </button>
     <button class="ts-card" type="button" data-theme="noir" aria-pressed="false">
       <span class="ts-swatch ts-swatch--noir"></span>
-      <span class="ts-meta"><b>霜白墨羽</b><em>象牙白 · 墨线稿</em></span>
-      <span class="ts-check">✦</span>
+      <span>霜白墨羽</span>
+      <span class="ts-check" aria-hidden="true"></span>
     </button>
     <button class="ts-card" type="button" data-theme="parchment" aria-pressed="false">
       <span class="ts-swatch ts-swatch--parchment"></span>
-      <span class="ts-meta"><b>琥珀秘卷</b><em>宝石釉面 · 古铜包边</em></span>
-      <span class="ts-check">✦</span>
+      <span>琥珀秘卷</span>
+      <span class="ts-check" aria-hidden="true"></span>
     </button>
     <button class="ts-card" type="button" data-theme="dopamine" aria-pressed="false">
       <span class="ts-swatch ts-swatch--dopamine"></span>
-      <span class="ts-meta"><b>雾糖奇遇</b><em>雾白底 · 低饱和糖果色</em></span>
-      <span class="ts-check">✦</span>
+      <span>雾糖奇遇</span>
+      <span class="ts-check" aria-hidden="true"></span>
     </button>
   </div>
-</section>
+</dialog>
 
 <script src="love_presets.js"></script>
 <script src="love_v01.js"></script>
@@ -2373,14 +2233,14 @@ for (let i = 0; i < 120; i++) {
 //  2. 显化物品数据
 // ============================================================
 const DIVINATION_ITEMS = [
-  { id: 'crystal1', type: 'crystal', name: '紫水晶', image: '图片/水晶/crystal1.webp', glow: '174,112,255' },
-  { id: 'crystal2', type: 'crystal', name: '蓝水晶', image: '图片/水晶/csystal2.webp', glow: '125,184,255' },
-  { id: 'crystal3', type: 'crystal', name: '绿水晶', image: '图片/水晶/crystal3.webp', glow: '100,235,142' },
-  { id: 'crystal4', type: 'crystal', name: '黄水晶', image: '图片/水晶/crystal4.webp', glow: '244,190,82' },
-  { id: 'crystal5', type: 'crystal', name: '粉水晶', image: '图片/水晶/crystal5.webp', glow: '255,126,190' },
-  { id: 'crystal6', type: 'crystal', name: '红水晶', image: '图片/水晶/crystal6.webp', glow: '255,105,112' },
-  { id: 'crystal7', type: 'crystal', name: '黑曜石', image: '图片/水晶/crystal7.webp', glow: '145,148,168' },
-  { id: 'crystal8', type: 'crystal', name: '白水晶', image: '图片/水晶/crystal8.webp', glow: '225,238,255' },
+  { id: 'crystal1', type: 'crystal', name: '紫水晶', image: '图片/星夜紫晶/crystal1.webp', glow: '174,112,255' },
+  { id: 'crystal2', type: 'crystal', name: '蓝水晶', image: '图片/星夜紫晶/crystal2.webp', glow: '125,184,255' },
+  { id: 'crystal3', type: 'crystal', name: '绿水晶', image: '图片/星夜紫晶/crystal3.webp', glow: '100,235,142' },
+  { id: 'crystal4', type: 'crystal', name: '黄水晶', image: '图片/星夜紫晶/crystal4.webp', glow: '244,190,82' },
+  { id: 'crystal5', type: 'crystal', name: '粉水晶', image: '图片/星夜紫晶/crystal5.webp', glow: '255,126,190' },
+  { id: 'crystal6', type: 'crystal', name: '红水晶', image: '图片/星夜紫晶/crystal6.webp', glow: '255,105,112' },
+  { id: 'crystal7', type: 'crystal', name: '黑曜石', image: '图片/星夜紫晶/crystal7.webp', glow: '145,148,168' },
+  { id: 'crystal8', type: 'crystal', name: '白水晶', image: '图片/星夜紫晶/crystal8.webp', glow: '225,238,255' },
 ];
 
 // ============================================================
@@ -2513,10 +2373,7 @@ function rasterizeAltarLabel(el) {
   label.style.backgroundRepeat = 'no-repeat';
 }
 
-wishGenerateBtn.addEventListener('click', () => {
-  const wish = intentionInput.value.trim();
-  if (!wish) { showToast('✦ 请先写下愿望，再生成许愿瓶'); return; }
-
+function renderWishBottle(wish) {
   // 已有许愿瓶则替换（移除旧的）
   if (wishBottleEl) {
     const oldIdx = altarItems.findIndex(a => a.el === wishBottleEl);
@@ -2573,6 +2430,12 @@ wishGenerateBtn.addEventListener('click', () => {
   wishBottleEl = el;
   updateCount();
   if (isActivated) el.classList.add('activated');
+}
+
+wishGenerateBtn.addEventListener('click', () => {
+  const wish = intentionInput.value.trim();
+  if (!wish) { showToast('✦ 请先写下愿望，再生成许愿瓶'); return; }
+  renderWishBottle(wish);
   showToast('愿望已经写下。现在，去享受你的生活。');
   setIntentionPanel(false);   // 生成后收起面板
 });
@@ -2604,7 +2467,8 @@ function renderDivinationItems() {
     });
   });
 }
-renderDivinationItems();
+// 灵摆首屏离线可用，无需预取旧圣物柜的水晶图片。
+if (document.body.dataset.theme !== 'noir') renderDivinationItems();
 
 // 圣物柜：兼容旧布局中已存入的炼金魔药（恢复用）
 const SANCTUM_KEY = 'magiccat_sanctum';
@@ -2843,12 +2707,27 @@ activateBtn.addEventListener('click', () => {
 const toast = document.getElementById('statusToast');
 let toastTimer = null;
 
+function clearToast() {
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  toast.classList.remove('show');
+  toast.textContent = '';
+}
+
 function showToast(text) {
+  clearTimeout(toastTimer);
   toast.textContent = text;
   toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+  toastTimer = setTimeout(clearToast, 2500);
 }
+
+window.addEventListener('pagehide', clearToast);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) clearToast();
+});
+new MutationObserver(changes => {
+  if (changes.some(change => change.oldValue !== document.body.getAttribute('data-theme'))) clearToast();
+}).observe(document.body, {attributeFilter: ['data-theme'], attributeOldValue: true});
 
 // ============================================================
 //  12. 导航
@@ -2931,7 +2810,6 @@ function closeLayoutSaveDialog() {
 }
 
 function serializeCurrentLayout(name) {
-  if (window.MysticAltar?.active) return MysticAltar.layout(name);
   const aw = Math.max(1, altar.offsetWidth);
   const ah = Math.max(1, altar.offsetHeight);
   return {
@@ -2973,7 +2851,7 @@ function restoreLayout(layout) {
     let restoredEl = null;
     if (saved.type === 'bottle') {
       intentionInput.value = saved.wish || '';
-      wishGenerateBtn.click();
+      if (intentionInput.value.trim()) renderWishBottle(intentionInput.value.trim());
       restoredEl = wishBottleEl;
     } else {
       let data = null;
@@ -3007,21 +2885,20 @@ function restoreLayout(layout) {
 }
 
 manifestRecordBtn.addEventListener('click', () => {
-  const mystic = window.MysticAltar?.active;
-  if (!mystic && !altarItems.length && !window.AltarMind?.hasContent()) { showToast('✦ 圆阵空空如也，请先放入物品'); return; }
-  layoutNameInput.value = (mystic ? MysticAltar.topic : window.AltarMind?.get().topic) || '自我实现';
-  if (mystic) document.querySelectorAll('[data-wish-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wishTopic===layoutNameInput.value)));
+  if (window.MysticAltar?.active) return;
+  if (!altarItems.length && !window.AltarMind?.hasContent()) { showToast('✦ 圆阵空空如也，请先放入物品'); return; }
+  layoutNameInput.value = window.AltarMind?.get().topic || '自我实现';
   layoutSaveDialog.classList.add('open');
   layoutSaveDialog.setAttribute('aria-hidden', 'false');
   setTimeout(() => { layoutNameInput.focus(); layoutNameInput.select(); }, 0);
 });
 
 layoutSaveConfirm.addEventListener('click', () => {
+  if (window.MysticAltar?.active) return;
   const topic = layoutNameInput.value.trim();
   const name = '我的愿望 · ' + topic;
   if (!topic) { layoutNameInput.focus(); return; }
-  if (window.MysticAltar?.active) MysticAltar.topic = topic;
-  else window.AltarMind?.setTheme(topic);
+  window.AltarMind?.setTheme(topic);
   const records = loadRecords();
   records.unshift(serializeCurrentLayout(name));
   if (!persistRecords(records)) return;
@@ -3298,7 +3175,6 @@ exitOverlaysForRitual();
   var PAGE_BG = { mystic: '#0d001a', noir: '#faf9f6', parchment: '#160b0d', dopamine: '#f8f7f4' };
   var toggle = document.getElementById('themeToggle');
   var sheet = document.getElementById('themeSheet');
-  var backdrop = document.getElementById('themeSheetBackdrop');
   var cards = [].slice.call(document.querySelectorAll('#themeSheet .ts-card'));
   var metaColor = document.querySelector('meta[name="theme-color"]');
   if (!toggle || !sheet) return;
@@ -3307,6 +3183,7 @@ exitOverlaysForRitual();
     var next = THEMES.indexOf(theme) >= 0 ? theme : 'mystic';
     if (next === 'mystic') document.body.removeAttribute('data-theme');
     else document.body.setAttribute('data-theme', next);
+    if (next !== 'noir' && !document.getElementById('divinationGrid').childElementCount) renderDivinationItems();
     refreshWishBottleText();
     document.documentElement.style.backgroundColor = PAGE_BG[next];
     if (metaColor) metaColor.setAttribute('content', PAGE_BG[next]);
@@ -3320,39 +3197,44 @@ exitOverlaysForRitual();
     }
   }
 
-  function openSheet() {
-    sheet.classList.add('open');
-    backdrop.classList.add('open');
-    toggle.setAttribute('aria-expanded', 'true');
-  }
-  function closeSheet() {
-    sheet.classList.remove('open');
-    backdrop.classList.remove('open');
-    toggle.setAttribute('aria-expanded', 'false');
-  }
-
   toggle.addEventListener('click', function () {
-    if (sheet.classList.contains('open')) closeSheet(); else openSheet();
+    if (!sheet.open) sheet.showModal();
+    toggle.setAttribute('aria-expanded', 'true');
   });
-  backdrop.addEventListener('click', closeSheet);
+  sheet.addEventListener('close', function () {
+    toggle.setAttribute('aria-expanded', 'false');
+  });
+  sheet.querySelector('.ts-close').addEventListener('click', function () { sheet.close(); });
+  sheet.addEventListener('click', function (event) {
+    if (event.target !== sheet) return;
+    var bounds = sheet.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) sheet.close();
+  });
   cards.forEach(function (card) {
     card.addEventListener('click', function () { applyManifestTheme(card.getAttribute('data-theme')); });
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
   var saved = 'mystic';
   try { saved = localStorage.getItem(THEME_KEY) || 'mystic'; } catch (e) {}
+  if (location.hostname === '127.0.0.1') {
+    const previewTheme = new URLSearchParams(location.search).get('theme');
+    if (previewTheme === 'dopamine' || previewTheme === 'parchment' || previewTheme === 'noir') saved = previewTheme;
+  }
   applyManifestTheme(saved, false);
 })();
 </script>
 
-<link rel="stylesheet" href="reading_wallpapers.css">
-<script src="reading_wallpapers.js"></script>
-<link rel="stylesheet" href="offline-library.css">
 <link rel="stylesheet" href="mystic_pages.css">
-<script src="offline-library.js"></script>
+<link rel="stylesheet" href="candle_room.css">
+<link rel="stylesheet" href="amber_ritual.css">
 <script src="altar_mind.js"></script>
 <script src="mystic_ritual.js"></script>
 <script src="mystic_altar.js"></script>
+<script src="manifest_navigation.js"></script>
+<script src="candle_room.js"></script>
+<script src="amber_codex.js"></script>
+<script src="amber_ritual.js"></script>
+<script src="noir_pendulum.js"></script>
 </body>
 </html>

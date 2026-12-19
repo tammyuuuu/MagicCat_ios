@@ -22,7 +22,7 @@ function setup() {
       } };
   } };
   vm.runInNewContext(fs.readFileSync('sw.js', 'utf8'), {
-    self, caches, URL, Request, Response, TextEncoder, Uint8Array, setTimeout, clearTimeout,
+    self, caches, URL, Request, Response, Headers, TextEncoder, Uint8Array, setTimeout, clearTimeout,
     AbortController, crypto: require('node:crypto').webcrypto,
     importScripts() { self.PWA_ART = { '图片/card.png': 'optimized/card.webp?v=one' }; },
     async fetch(url) {
@@ -49,9 +49,9 @@ function setup() {
   }
   return { lifecycle, request, requests, stores, offline() { online = false; },
     update() { revision = 'second'; }, unavailable() { unavailable = true; },
-    async pack(url, sha256) {
+    async pack(url, sha256, type = 'CACHE_ART') {
       const waits = []; let reply;
-      events.message({ data:{type:'CACHE_ART',url,sha256}, ports:[{postMessage(value) {reply=value;}}], waitUntil(p) {waits.push(p);} });
+      events.message({ data:{type,url,sha256}, ports:[{postMessage(value) {reply=value;}}], waitUntil(p) {waits.push(p);} });
       await Promise.all(waits); return reply;
     } };
 }
@@ -75,7 +75,11 @@ test('install precaches all four pages under repository scope without artwork', 
   for (const page of ['reading_ios.html', 'manifest_ios.html', 'bird_ios.html', 'wish_ios.html', 'reading_catalog.js', 'reading_meanings.js', 'reading-data/waite.json']) {
     assert.equal(await (await app.request(page)).text(), fs.readFileSync(page, 'utf8'));
   }
-  assert.equal(await (await app.request('./')).text(), fs.readFileSync('reading_ios.html','utf8'));
+  for (const url of ['./', './index.html']) {
+    const alias = await app.request(url);
+    assert.equal(alias.status, 302);
+    assert.equal(alias.headers.get('location'), 'https://example.test/tarot/reading_ios.html');
+  }
 });
 test('visited optimized artwork survives offline and retry parameters', async () => {
   const app = setup();
@@ -110,6 +114,13 @@ test('optional pack reuses complete files offline and updates only changed files
   assert.equal((await app.pack('图片/other.webp',hash('first'))).reused,true);
   assert.equal(app.requests.length,before);
   assert.equal((await app.pack('图片/missing.webp',hash('first'))).ok,false);
+});
+test('checking a missing pack image makes no network request', async () => {
+  const app = setup();
+  const status = await app.pack('图片/missing.webp','a'.repeat(64),'CHECK_ART');
+  assert.equal(status.ok,true);
+  assert.equal(status.reused,false);
+  assert.equal(app.requests.length,0);
 });
 test('optional pack rejects invalid paths and mismatched deployed artwork', async () => {
   const app = setup(), hash = 'a'.repeat(64);

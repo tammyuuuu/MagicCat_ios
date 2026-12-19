@@ -1,5 +1,5 @@
 (() => {
-  const drawer = document.querySelector('#drawerDeck') || document.querySelector('#themeSheet');
+  const drawer = document.querySelector('#drawerDeck');
   if (!drawer) return;
   const entry = document.createElement('button');
   entry.type = 'button';
@@ -12,17 +12,13 @@
   footer.append(entry, explanation);
   drawer.append(footer);
   const themeSheet = document.querySelector('#themeSheet');
-  if (themeSheet && themeSheet !== drawer) {
+  if (themeSheet) {
     const wallpapers = document.createElement('button');
     wallpapers.type = 'button';
     wallpapers.className = 'offline-library-entry';
     wallpapers.textContent = '↓ 离线下载壁纸';
     wallpapers.onclick = () => entry.click();
     themeSheet.append(wallpapers);
-  }
-  if (drawer === themeSheet) {
-    entry.textContent = '↓ 离线下载壁纸';
-    explanation.textContent = '下载壁纸包，断网后也能切换使用。';
   }
   const dialog = document.createElement('dialog');
   dialog.className = 'offline-dialog';
@@ -32,7 +28,6 @@
   const rows = dialog.querySelector('.offline-decks');
   let running = false, paused = false, groups = [];
   const base = new URL('./', document.baseURI);
-  const prefix = 'magiccat-' + base.pathname;
   const buttons = [];
   dialog.querySelector('button').onclick = () => { paused = true; dialog.close(); };
   dialog.addEventListener('cancel', () => { paused = true; });
@@ -48,36 +43,34 @@
     registration=await bounded(navigator.serviceWorker.ready,15000,'离线程序尚未准备好，请稍后重试；无需重新添加主屏幕');
     return navigator.serviceWorker.controller||registration.active;
   }
-  function downloadOne(controller, file) {
+  function checkOrDownload(controller, file, type) {
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
-      const timer = setTimeout(() => { channel.port1.close(); reject(new Error('下载超时，可稍后继续')); }, 35000);
+      const timer = setTimeout(() => { channel.port1.close(); reject(new Error('牌库响应超时，可稍后继续')); }, type === 'CHECK_ART' ? 8000 : 35000);
       channel.port1.onmessage = event => {
         clearTimeout(timer); channel.port1.close();
         event.data.ok ? resolve(event.data) : reject(new Error(event.data.error));
       };
-      controller.postMessage({type:'CACHE_ART', url:new URL(file.url,base).href, sha256:file.sha256}, [channel.port2]);
+      controller.postMessage({type, url:new URL(file.url,base).href, sha256:file.sha256}, [channel.port2]);
     });
   }
-  let legacyIndex;
-  function artKey(input){const url=new URL(input,base);url.searchParams.delete('v');url.searchParams.delete('card_retry');url.pathname=url.pathname.replace(/%E7%9B%92%E5%AD%90\//i,'').replace(/%E5%B8%83%E8%A2%8B\//i,'%E6%B0%B4%E6%99%B6/');return url.href;}
-  async function oldArtwork(){if(!legacyIndex)legacyIndex=(async()=>{const index=new Map();for(const name of await caches.keys()){if(!name.startsWith(prefix)||name.includes('core-')||name.includes('revisions'))continue;const cache=await caches.open(name);for(const request of await cache.keys()){const key=artKey(request.url);if(!index.has(key))index.set(key,{cache,request});}}return index;})();return legacyIndex;}
   async function countReady(group){
-    const cache=await caches.open(prefix+'art-v1'),revisions=await caches.open(prefix+'art-revisions-v1');let count=0,cursor=0;
-    await Promise.all(Array.from({length:4},async()=>{while(cursor<group.files.length){const file=group.files[cursor++],url=artKey(new URL(file.url,base).href);let response=await cache.match(url);const revision=await revisions.match(url);if(response&&revision&&await revision.text()===file.sha256){count++;continue;}
-      if(!response){const old=(await oldArtwork()).get(url);if(old)response=await old.cache.match(old.request);}
-      if(!response?.ok)continue;
-      const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
-      if(hash!==file.sha256)continue;
-      await cache.put(url,response);await revisions.put(url,new Response(hash));count++;
-    }}));return count;
+    const controller = await worker();
+    let count = 0, cursor = 0;
+    await Promise.all(Array.from({length:4}, async () => {
+      while (cursor < group.files.length) {
+        const result = await checkOrDownload(controller, group.files[cursor++], 'CHECK_ART');
+        if (result.reused) count++;
+      }
+    }));
+    return count;
   }
   async function render() {
     let response;try{response=await bounded(fetch(new URL('offline-library.json',base)),10000,'牌库清单加载超时');if(!response.ok)throw Error('清单请求失败');}catch(_){response=await bounded(caches.match(new URL('offline-library.json',base).href),3000,'读取本机清单超时');if(!response?.ok)throw Error('牌库清单暂时无法加载，请联网后点击重试');}
     groups=await bounded(response.json(),5000,'牌库清单读取超时，请重试');
     const checks=[];
     rows.replaceChildren(); buttons.length = 0;
-    for (const group of groups.filter(group => drawer !== themeSheet || group.id.startsWith('wallpapers-'))) {
+    for (const group of groups) {
       const row = document.createElement('section');
       row.className = 'offline-deck';
       const title = document.createElement('strong'); title.textContent = group.name;
@@ -92,6 +85,7 @@
       button.onclick = async () => {
         if (running) { paused = true; button.textContent = '正在暂停…'; return; }
         running = true; paused = false;
+        navigator.storage?.persist?.().catch(() => {});
         buttons.forEach(other => { other.disabled = other !== button; });
         button.textContent = '暂停下载';
         try {
@@ -99,7 +93,7 @@
           let completed = 0;
           for (const file of group.files) {
             if (paused) break;
-            await downloadOne(controller,file);
+            await checkOrDownload(controller, file, 'CACHE_ART');
             progress.value = ++completed;
             status.textContent = `下载中 ${completed}/${group.files.length} · ${size} MB`;
           }

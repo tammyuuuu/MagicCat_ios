@@ -8,7 +8,7 @@ body:not([data-theme]) :is(#altar,#divTab,#intentionTab,#abundanceModeBtn,#loveM
   visibility:hidden!important; pointer-events:none!important;
 }
 body:not([data-theme]) #altar * { animation:none!important; pointer-events:none!important }
-body:not([data-theme]):not(.ritual-special) #starfield:not(.has-wallpaper) {
+body:not([data-theme]):not(.ritual-special) #starfield {
   background:#281644 url("图片/星夜紫晶/night.webp") center / 100% 100% no-repeat;
 }
 body:not([data-theme]) #starfield .star { display:none }
@@ -95,13 +95,13 @@ body:not([data-theme]):not(.ritual-special) #mysticScene {
 }
 #mysticScene #activateBtn:hover {background-color:transparent;box-shadow:none}
 #msTools {
-  display:grid;grid-template-columns:repeat(3,1fr);place-items:center;
+  display:grid;grid-template-columns:repeat(2,1fr);place-items:center;
   width:min(81%,365px);align-self:stretch;transition:opacity .65s;
 }
 #msTools #altarClearBtn {--ms-icon:url("图片/星夜紫晶/broom.webp")}
 #msTools #recTab {--ms-icon:url("图片/星夜紫晶/records.webp")}
-#msTools #manifestRecordBtn {--ms-icon:url("图片/星夜紫晶/book.webp")}
-#msTools :is(#altarClearBtn,#manifestRecordBtn,#recTab) {
+body:not([data-theme]) #manifestRecordBtn {display:none}
+#msTools :is(#altarClearBtn,#recTab) {
   position:relative;inset:auto;z-index:1;transform:none;display:block;
   width:clamp(48px,min(15vw,7.6dvh),65px);height:auto;aspect-ratio:1;
   box-sizing:border-box;border:none;background:var(--ms-icon) center 48% / 64% auto no-repeat,
@@ -109,14 +109,13 @@ body:not([data-theme]):not(.ritual-special) #mysticScene {
   box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
   filter:drop-shadow(0 2px 5px #22083490);transition:filter .25s,transform .25s;
 }
-#msTools :is(#altarClearBtn,#manifestRecordBtn,#recTab):active {transform:scale(.93);filter:brightness(1.16)}
+#msTools :is(#altarClearBtn,#recTab):active {transform:scale(.93);filter:brightness(1.16)}
 #msTools #recTab .tab-text {position:absolute;clip-path:inset(50%);pointer-events:none}
 #mysticScene :is(#activateBtn,#altarClearBtn,#manifestRecordBtn,#recTab)::before,
 #mysticScene :is(#altarClearBtn,#manifestRecordBtn,#recTab)::after,
 #mysticScene :is(svg,.btn-star,.clear-rune),
 body:not([data-theme]) #themeToggle .theme-paw-icon,
 body:not([data-theme]) #themeToggle::before,body:not([data-theme]) #themeToggle::after {display:none}
-body:not([data-theme]) .top-nav {right:calc(2.3vw + env(safe-area-inset-right,0px))}
 body:not([data-theme]) .top-nav .ui-nav-link {
   border:0;color:#fff1d8;font:600 clamp(13px,3.5vw,15px) var(--ms-font);
   padding:0;min-height:44px;width:clamp(104px,32vw,142px);letter-spacing:.06em;
@@ -125,6 +124,7 @@ body:not([data-theme]) .top-nav .ui-nav-link {
 }
 body:not([data-theme]) #themeToggle {
   width:46px;height:46px;top:calc(11px + env(safe-area-inset-top,0px));
+  right:calc(2.3vw + env(safe-area-inset-right,0px));
   background:transparent url("图片/星夜紫晶/paw.webp") center/contain no-repeat!important;
   box-shadow:none!important;--paw-rim:var(--ms-gold);
 }
@@ -194,7 +194,7 @@ body:not([data-theme]) :is(#recTab,#themeToggle,.world-switch,.ui-nav-link,#alta
   .ms-sats,.ms-crystals {top:23%}
 }
 @media(max-height:540px) {
-  body:not([data-theme]):not(.ritual-special) #starfield:not(.has-wallpaper) {background-size:cover}
+  body:not([data-theme]):not(.ritual-special) #starfield {background-size:cover}
   body:not([data-theme]):not(.ritual-special) #mysticScene {width:min(100%,390px)}
 }
 @media(max-width:370px) {
@@ -251,4 +251,3 @@ body.ms-ceremony #mysticScene #activateBtn:not(:disabled) {
   .ms-lit *,.ms-lit *::before,.ms-writing span {animation:none!important}
   .ms-lit .ms-orbit {opacity:1}
 }
-
