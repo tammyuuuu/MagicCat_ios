@@ -1,0 +1,71 @@
+.magic-archive, .magic-review {
+  --archive-ink: var(--ui-purple-text, var(--surface-ink));
+  --archive-accent: var(--ui-gold-text, var(--surface-accent));
+  --archive-edge: var(--ui-gold, var(--surface-edge));
+  --archive-bg: var(--ui-bg, var(--surface));
+}
+.magic-archive {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid var(--archive-edge);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.magic-archive h3, .magic-archive-title {
+  margin: 0;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: var(--archive-ink);
+}
+.magic-archive button, .magic-review button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--archive-edge);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--archive-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.magic-archive button:focus-visible, .magic-review button:focus-visible {
+  outline: 2px solid var(--archive-accent);
+  outline-offset: 2px;
+}
+#birdPalette > :is(.magic-archive-title, .magic-archive) { grid-column: 1 / -1; }
+#birdPalette > .magic-archive-title { text-align: center; padding: 0 0 2px; }
+#birdPalette > .magic-archive { margin-top: 2px; }
+#birdPalette .magic-archive button { border: 1px solid var(--archive-edge); border-radius: 22px; padding-inline: 12px; }
+.magic-review {
+  margin: auto;
+  width: min(400px, 91vw);
+  max-height: min(86dvh, 600px);
+  padding: 18px;
+  box-sizing: border-box;
+  overflow: auto;
+  border: 1px solid var(--archive-edge);
+  border-radius: 20px;
+  background: var(--archive-bg);
+  color: var(--archive-ink);
+  box-shadow: 0 14px 38px #21152360;
+  font: inherit;
+  text-align: center;
+}
+.magic-review::backdrop { background: #100a18aa; }
+.magic-review h2 { font: inherit; font-size: 17px; margin: 0; letter-spacing: 1px; }
+.magic-review p { font-size: 13px; line-height: 1.55; text-align: left; margin: 12px 0; overflow-wrap: anywhere; }
+.magic-archive-overview { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 12px; }
+.magic-archive-overview :is(th,td) { font-weight: normal; padding: 6px 3px; border-bottom: 1px solid var(--archive-edge); }
+.magic-archive-overview th { min-width: 8.5em; text-align: left; }
+.magic-archive-overview td { text-align: right; }
+.magic-archive-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.magic-archive-actions:empty { display: none; }
+@media (max-height: 590px) {
+  section#themeSheet { overflow-y: auto; }
+  section#themeSheet .wallpaper-section { min-height: 220px; }
+}

@@ -4117,7 +4117,13 @@ function openRecordPage(record) {
   if (record) {
     _viewingRecordId = record.id;
     rpTitle.textContent = '✦ 记 录 详 情 ✦';
-    rpPhoto.innerHTML = `<img src="${record.img}" alt="记录">`;
+    rpPhoto.replaceChildren();
+    if (record.img && !record.spread && !record.dice) {
+      const photo = new Image();
+      photo.alt = '记录';
+      photo.src = record.img;
+      rpPhoto.append(photo);
+    }
     rpQuestion.value = record.question || '';
     rpInterp.value = record.interp || '';
     rpSave.textContent = '更新';
@@ -4502,5 +4508,9 @@ if (deckList.length > 0) {
 <link rel="stylesheet" href="dice_flying.css">
 <script src="dice_flying.js"></script>
 <script src="spread.js"></script>
+<link rel="stylesheet" href="magic_archive_panel.css">
+<script src="magic_archive_data.js"></script>
+<script src="magic_archive.js"></script>
+<script src="magic_archive_panel.js"></script>
 </body>
 </html>

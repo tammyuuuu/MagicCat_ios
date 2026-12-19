@@ -371,6 +371,48 @@ function captureSpread() {
     return { data: c._cardData, reversed: c.dataset.reversed === 'true', revealed: c.classList.contains('revealed'), slot: slot ? c.dataset.spreadSlot : undefined, html: copy.innerHTML, className: c.className, ratio: c.style.getPropertyValue('--card-image-ratio'), x: (centerX - width / 2 - g.left) / g.width, y: (centerY - height / 2 - g.top) / g.height, w: width / g.width };
   }) };
 }
+function recordArtwork(value) {
+  if (typeof value !== 'string') return '';
+  if (/^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)) return value;
+  try {
+    const url = new URL(value, location.href);
+    const artwork = new URL('图片/', location.href);
+    if (url.origin === artwork.origin && url.pathname.startsWith(artwork.pathname) &&
+        /\.(?:png|jpe?g|webp|svg)$/i.test(url.pathname)) return url.origin + url.pathname;
+  } catch {}
+  return '';
+}
+
+function recordCardFace(html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  for (const node of template.content.querySelectorAll('*')) {
+    if (!['DIV', 'SPAN', 'IMG'].includes(node.tagName)) {
+      node.remove();
+      continue;
+    }
+    for (const {name, value} of [...node.attributes]) {
+      if (name === 'src' && node.tagName === 'IMG') {
+        const src = recordArtwork(value);
+        if (src) { node.setAttribute('src', src); continue; }
+      }
+      if (['class', 'alt', 'aria-label', 'aria-hidden', 'draggable'].includes(name)) continue;
+      if (name === 'style' && !/url|image-set|expression|attr\(|[\\@"'<>]|\/\*/i.test(value)) continue;
+      node.removeAttribute(name);
+    }
+  }
+  return template.content;
+}
+
+function recordCardText(value) {
+  if (typeof value === 'string') return value.replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
+  if (Array.isArray(value)) return value.map(recordCardText);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, recordCardText(child)]));
+  }
+  return value;
+}
+
 function showSpreadRecord(spread) {
   rpPhoto.replaceChildren();
   const tip = document.createElement('div'); tip.className = 'spread-record-tip';
@@ -404,11 +446,15 @@ function showSpreadRecord(spread) {
   });
   spread.cards.forEach(saved => {
     const card = document.createElement('div'); card.className = saved.className;
-    card.innerHTML = saved.html; card._cardData = saved.data;
+    card.append(recordCardFace(saved.html));
+    const cardData = recordCardText(saved.data);
+    cardData._imgUrl = recordArtwork(saved.data._imgUrl);
+    if (!/^[\w-]+$/.test(cardData._themeArt)) delete cardData._themeArt;
+    card._cardData = cardData;
     card.dataset.cardId = saved.data.id; card.dataset.reversed = String(saved.reversed);
     card.style.setProperty('--card-image-ratio', saved.ratio);
     Object.assign(card.style, { position: 'absolute', left: `${(saved.x - left) / width * 100}%`, top: `${(saved.y / aspect - top) / height * 100}%`, width: `${saved.w / width * 100}%`, transform: 'none', margin: '0' });
-    card.onclick = () => openCardZoom(card, saved.data.name);
+    card.onclick = () => openCardZoom(card, cardData.name);
     board.append(card);
   });
   rpPhoto.append(tip, board);

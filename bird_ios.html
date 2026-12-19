@@ -845,17 +845,18 @@ body.chart-mode .main-stage{display:block;}
   /* ============ 竹册（卦象记录） ============ */
   const loadRecords = () => { try { return JSON.parse(localStorage.getItem(RECORDS_KEY)) || []; } catch (e) { return []; } };
   const saveRecords = list => { try { localStorage.setItem(RECORDS_KEY, JSON.stringify(list)); } catch (e) {} };
+  const recordText = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   function renderRecords() {
     const list = loadRecords();
     els.recCount.textContent = list.length;
     els.recList.innerHTML = list.map((r, i) => {
       const d = new Date(r.date || r.time);
       const hm = pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-      const bian = r.hasMoving && r.bian ? ' · 之' + r.bian.full : ' · 六爻安静';
-      const q = r.question ? '<div class="rec-meta">问：' + r.question + '</div>' : '';
-      return '<div class="rec-item" data-i="' + i + '"><div class="rec-head"><span>' + r.full + bian + '</span>' +
+      const bian = r.hasMoving && r.bian ? ' · 之' + recordText(r.bian.full) : ' · 六爻安静';
+      const q = r.question ? '<div class="rec-meta">问：' + recordText(r.question) + '</div>' : '';
+      return '<div class="rec-item" data-i="' + i + '"><div class="rec-head"><span>' + recordText(r.full) + bian + '</span>' +
         '<i>' + hm + '</i><button class="rec-del" data-i="' + i + '" title="删除" aria-label="删除">✕</button></div>' +
-        '<div class="rec-meta">' + (r.implement === 'yarrow' ? '大衍筮法' : (r.method === 'time' ? '时间起卦' : '三枚铜钱')) + (r.hasMoving ? ' · 动爻 ' + r.moving.join('、') : '') + '</div>' + q + '</div>';
+        '<div class="rec-meta">' + (r.implement === 'yarrow' ? '大衍筮法' : (r.method === 'time' ? '时间起卦' : '三枚铜钱')) + (r.hasMoving ? ' · 动爻 ' + recordText(r.moving.join('、')) : '') + '</div>' + q + '</div>';
     }).join('') || '<div class="rec-empty">竹册空空<br>成卦后点击「写入竹册」</div>';
   }
   function deleteRecord(idx) {
@@ -1160,5 +1161,9 @@ body.chart-mode .main-stage{display:block;}
 </div>
 
 <script src="bird_images.js"></script>
+<link rel="stylesheet" href="magic_archive_panel.css">
+<script src="magic_archive_data.js"></script>
+<script src="magic_archive.js"></script>
+<script src="magic_archive_panel.js"></script>
 </body>
 </html>
