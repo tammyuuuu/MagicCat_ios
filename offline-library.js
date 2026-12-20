@@ -43,6 +43,8 @@
   const backupStatus = dialog.querySelector('.offline-backup-status');
   const backupResult = dialog.querySelector('.offline-backup-result');
   const base = new URL('./', document.baseURI);
+  const ART_CACHE = 'magiccat-' + base.pathname + 'art-v1';
+  const HASH_HEADER = 'X-MagicCat-Verified-SHA256';
   const MAX_CONCURRENT = 6;
   const RETRY_LIMIT = 2;
   let groups = null, decks = [], rendering = false, backupBusy = false, hasDownloadActivity = false;
@@ -144,13 +146,52 @@
   async function downloadWithRetry(controller, file) {
     let lastError;
     for (let attempt = 0; attempt <= RETRY_LIMIT; attempt++) {
-      try { return await checkOrDownload(controller, file, 'CACHE_ART'); }
+      try { return controller ? await checkOrDownload(controller, file, 'CACHE_ART') : await pageCacheDownload(file); }
       catch (error) {
         lastError = error;
         if (attempt < RETRY_LIMIT) await delay(300 * (attempt + 1));
       }
     }
     throw lastError;
+  }
+  async function sha256Hex(data) {
+    const buffer = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  async function pageCacheDownload(file) {
+    const url = new URL(file.url, base).href;
+    const response = await fetch(url, {cache: 'no-cache'});
+    if (!response.ok) throw new Error('下载失败，请联网后重试');
+    const type = response.headers.get('content-type') || '';
+    let body, data;
+    if (/text\/|javascript|json/.test(type)) {
+      const text = await response.text();
+      body = text;
+      data = new TextEncoder().encode(text.replace(/\r\n/g, '\n'));
+    } else {
+      body = await response.arrayBuffer();
+      data = new Uint8Array(body);
+    }
+    if (await sha256Hex(data) !== file.sha256) throw new Error('图片已更新，请重新打开离线牌库后重试');
+    const cache = await caches.open(ART_CACHE);
+    await cache.put(url, new Response(body, {headers: {'Content-Type': type || 'application/octet-stream', [HASH_HEADER]: file.sha256}}));
+  }
+  async function scanLocal(group) {
+    const ready = new Set();
+    if (typeof caches === 'undefined') return ready;
+    let cache;
+    try { cache = await caches.open(ART_CACHE); } catch (_) { return ready; }
+    let cursor = 0;
+    await Promise.all(Array.from({length: 8}, async () => {
+      while (cursor < group.files.length) {
+        const index = cursor++;
+        try {
+          const response = await cache.match(new URL(group.files[index].url, base).href);
+          if (response && response.headers.get(HASH_HEADER) === group.files[index].sha256) ready.add(index);
+        } catch (_) {}
+      }
+    }));
+    return ready;
   }
   function syncAllButton() {
     if (!decks.length || !allButton) return;
@@ -179,25 +220,32 @@
     floating.textContent = text;
     floating.hidden = !text;
   }
+  function applyReady(state, ready) {
+    state.verified = ready;
+    const total = state.group.files.length;
+    state.progress.value = ready.size;
+    state.progress.max = total;
+    state.button.dataset.complete = String(ready.size === total);
+    state.button.disabled = ready.size === total;
+    state.button.textContent = ready.size === total ? '已下载' : '下载 / 补齐';
+    state.status.textContent = `${total} 张图片 · ${state.size} MB · 已完成 ${ready.size}/${total}`;
+    syncAllButton();
+    updateFloating();
+  }
   async function checkDeck(state) {
     const checkId = ++state.checkId;
     try {
-      const controller = await worker(() => { if (checkId === state.checkId) state.status.textContent = '正在安装离线核心…'; });
+      const local = await scanLocal(state.group);
+      if (checkId !== state.checkId || state.running) return;
+      if (local.size) applyReady(state, local);
+      if (local.size === state.group.files.length) return;
+      const controller = await worker(() => { if (checkId === state.checkId && !state.verified.size) state.status.textContent = '正在安装离线核心…'; });
       if (checkId !== state.checkId || state.running) return;
       const ready = await bounded(scanReady(controller, state.group), 8000, '本机缓存检查超时');
       if (checkId !== state.checkId || state.running) return;
-      state.verified = ready;
-      const total = state.group.files.length;
-      state.progress.value = ready.size;
-      state.progress.max = total;
-      state.button.dataset.complete = String(ready.size === total);
-      state.button.disabled = ready.size === total;
-      state.button.textContent = ready.size === total ? '已下载' : '下载 / 补齐';
-      state.status.textContent = `${total} 张图片 · ${state.size} MB · 已完成 ${ready.size}/${total}`;
-      syncAllButton();
-      updateFloating();
+      applyReady(state, ready);
     } catch (error) {
-      if (checkId === state.checkId && !state.running && state.button.isConnected) {
+      if (checkId === state.checkId && !state.running && !state.verified.size && state.button.isConnected) {
         state.button.disabled = false;
         state.status.textContent = '缓存暂时无法核对，可以点击下载 / 补齐重试';
       }
@@ -218,8 +266,11 @@
     state.button.textContent = '暂停下载';
     navigator.storage?.persist?.().catch(() => {});
     const total = state.group.files.length;
-    let controller;
-    try { controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; }); }
+    let controller = null;
+    try {
+      const pageFallback = !navigator.serviceWorker?.controller && typeof caches !== 'undefined' && typeof crypto !== 'undefined' && crypto.subtle;
+      if (!pageFallback) controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; });
+    }
     catch (error) {
       state.running = false;
       state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';
