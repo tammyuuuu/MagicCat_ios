@@ -53,6 +53,11 @@ function setup() {
       const waits = []; let reply;
       events.message({ data:{type,url,sha256}, ports:[{postMessage(value) {reply=value;}}], waitUntil(p) {waits.push(p);} });
       await Promise.all(waits); return reply;
+    },
+    async batch(files) {
+      const waits = []; let reply;
+      events.message({ data:{type:'CHECK_ART_BATCH',files}, ports:[{postMessage(value) {reply=value;}}], waitUntil(p) {waits.push(p);} });
+      await Promise.all(waits); return reply;
     } };
 }
 test('all precached files and optimized mappings exist on disk', () => {
@@ -121,6 +126,22 @@ test('checking a missing pack image makes no network request', async () => {
   assert.equal(status.ok,true);
   assert.equal(status.reused,false);
   assert.equal(app.requests.length,0);
+});
+test('batch artwork checks return reuse flags without network requests', async () => {
+  const hash = value => require('node:crypto').createHash('sha256').update(value).digest('hex');
+  const app = setup();
+  await app.pack('图片/other.webp',hash('first'));
+  const before = app.requests.length;
+  const reply = await app.batch([
+    {url:'图片/other.webp', sha256:hash('first')},
+    {url:'图片/missing.webp', sha256:'a'.repeat(64)},
+    {url:'图片/other.webp', sha256:'a'.repeat(64)}
+  ]);
+  assert.equal(reply.ok,true);
+  assert.deepEqual(Array.from(reply.results, result => result.reused), [true, false, false]);
+  assert.equal(app.requests.length,before);
+  const invalid = await app.batch([{url:'https://elsewhere.test/x.webp', sha256:'a'.repeat(64)}]);
+  assert.equal(invalid.results[0].ok,false);
 });
 test('optional pack rejects invalid paths and mismatched deployed artwork', async () => {
   const app = setup(), hash = 'a'.repeat(64);

@@ -100,9 +100,15 @@ function makeController() {
   function reply(port, data, ms = 0) { setTimeout(() => port.postMessage(data), ms); }
   const controller = {
     postMessage(message, ports) {
-      const path = relative(message.url);
       const port = ports[0];
+      if (message.type === 'CHECK_ART_BATCH') {
+        state.checkBatches = (state.checkBatches || 0) + 1;
+        reply(port, {ok: true, results: message.files.map(file => ({ok: true, reused: state.ready.has(relative(file.url))}))});
+        return;
+      }
+      const path = relative(message.url);
       if (message.type === 'CHECK_ART') {
+        state.checkRequests = (state.checkRequests || 0) + 1;
         reply(port, state.ready.has(path) ? {ok: true, reused: true} : {ok: true, reused: false});
         return;
       }
@@ -140,7 +146,7 @@ function boot(manifest, controller) {
     async match(url) { for (const cache of stores.values()) { const hit = await cache.match(url); if (hit) return hit; } return undefined; }
   };
   const timers = { real: setTimeout };
-  const scaledTimeout = (fn, ms) => setTimeout(fn, ms >= 30000 ? 30 : ms >= 8000 ? 300 : ms >= 300 ? 10 : ms);
+  const scaledTimeout = (fn, ms) => setTimeout(fn, ms >= 30000 ? 30 : ms >= 8000 ? 300 : ms >= 3000 ? 50 : ms >= 300 ? 10 : ms);
   const context = {
     document: doc,
     window: {isSecureContext: true},
@@ -184,6 +190,8 @@ test('two groups share one pool with at most six in-flight image requests', asyn
   const {entry, rows, dialog} = boot(manifest, controller);
   await entry.onclick();
   await waitFor(() => rows.children.length === 2 && [...rows.children].every(row => /已完成 \d+\/\d+/.test(statusOf(row).textContent)));
+  assert.ok(state.checkBatches > 0, 'the readiness scan uses batched CHECK_ART_BATCH messages');
+  assert.equal(state.checkRequests || 0, 0, 'no per-image CHECK_ART round trips');
   const [a, b] = rows.children;
   buttonOf(a).click();
   buttonOf(b).click();

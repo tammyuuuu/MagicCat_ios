@@ -88,17 +88,42 @@
       controller.postMessage({type, url: new URL(file.url, base).href, sha256: file.sha256}, [channel.port2]);
     });
   }
+  function checkArtBatch(controller, files) {
+    return new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => { channel.port1.close(); reject(new Error('本机缓存核对超时')); }, 7000);
+      channel.port1.onmessage = event => {
+        clearTimeout(timer); channel.port1.close();
+        if (event.data?.ok && Array.isArray(event.data.results)) resolve(event.data.results);
+        else reject(new Error(event.data?.error || '本机缓存核对失败'));
+      };
+      controller.postMessage({type: 'CHECK_ART_BATCH', files}, [channel.port2]);
+    });
+  }
   async function scanReady(controller, group) {
     const ready = new Set();
-    let cursor = 0;
-    await Promise.all(Array.from({length: 4}, async () => {
-      while (cursor < group.files.length) {
-        const index = cursor++;
-        const result = await withSlot(() => checkOrDownload(controller, group.files[index], 'CHECK_ART'));
-        if (result.reused) ready.add(index);
-      }
-    }));
-    return ready;
+    const CHUNK = 64;
+    const starts = [];
+    for (let start = 0; start < group.files.length; start += CHUNK) starts.push(start);
+    try {
+      const results = await Promise.all(starts.map(start => withSlot(() => checkArtBatch(controller,
+        group.files.slice(start, start + CHUNK).map(file => ({url: new URL(file.url, base).href, sha256: file.sha256}))))));
+      for (let bucket = 0; bucket < starts.length; bucket++)
+        for (let offset = 0; offset < results[bucket].length; offset++)
+          if (results[bucket][offset]?.reused) ready.add(starts[bucket] + offset);
+      return ready;
+    } catch (_) {
+      // Older workers only know CHECK_ART: fall back to one message per image.
+      let cursor = 0;
+      await Promise.all(Array.from({length: 4}, async () => {
+        while (cursor < group.files.length) {
+          const index = cursor++;
+          const result = await withSlot(() => checkOrDownload(controller, group.files[index], 'CHECK_ART'));
+          if (result.reused) ready.add(index);
+        }
+      }));
+      return ready;
+    }
   }
   async function downloadWithRetry(controller, file) {
     let lastError;
@@ -219,7 +244,7 @@
       checks.push(() => checkDeck(state));
     }
     syncAllButton();
-    void (async () => { for (const check of checks) await check(); })();
+    void Promise.all(checks.map(check => check()));
   }
 
   // ---- Whole-library backup (JSON archive + downloaded images) ----
