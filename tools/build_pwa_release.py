@@ -18,7 +18,10 @@ def build(check=False):
     for path in paths:
         file = ROOT / path.split('?')[0]
         data = file.read_bytes()
-        if file.suffix in ['.html', '.js', '.css', '.json']:
+        # Normalize text assets so Windows CRLF checkouts hash the same bytes
+        # Pages serves. TODO: stop depending on workspace EOL — read from the
+        # git blob, or normalize every text suffix, so new text types can't drift.
+        if file.suffix in ['.html', '.js', '.css', '.json', '.svg']:
             data = data.replace(b'\r\n', b'\n')
         hashes[path] = hashlib.sha256(data).hexdigest()
     template = re.sub(r"const RELEASE_TAG = '[^']*';", "const RELEASE_TAG = '';", source)

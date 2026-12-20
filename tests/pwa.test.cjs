@@ -36,7 +36,13 @@ function setup() {
         if (!online) throw new Error('offline');
         if (unavailable) return new Response('unavailable', {status:503});
         const file = decodeURIComponent(new URL(String(url)).pathname.replace('/tarot/', ''));
-        if (fs.existsSync(file) && fs.statSync(file).isFile()) return new Response(fs.readFileSync(file), {headers: {'Content-Type': /\.(html|js|css|json)$/.test(file) ? 'text/plain' : 'application/octet-stream'}});
+        if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+          // Pages serves git blob bytes (LF); normalize like the release builder so
+          // Windows CRLF checkouts don't diverge from what install actually fetches.
+          let bytes = fs.readFileSync(file);
+          if (/\.(html|js|css|json|svg)$/.test(file)) bytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'));
+          return new Response(bytes, {headers: {'Content-Type': /\.(html|js|css|json)$/.test(file) ? 'text/plain' : 'application/octet-stream'}});
+        }
         return new Response(revision);
       } finally {
         activeFetches--;
@@ -89,7 +95,9 @@ test('install precaches all four pages under repository scope without artwork', 
   const app = setup(); await app.lifecycle('install'); await app.lifecycle('activate');
   app.offline();
   for (const page of ['reading_ios.html', 'manifest_ios.html', 'bird_ios.html', 'wish_ios.html', 'reading_catalog.js', 'reading_meanings.js', 'reading-data/waite.json']) {
-    assert.equal(await (await app.request(page)).text(), fs.readFileSync(page, 'utf8'));
+    // Pages serves git blob bytes (LF); normalize the same way as the mock fetch.
+    const expected = fs.readFileSync(page, 'utf8').replace(/\r\n/g, '\n');
+    assert.equal(await (await app.request(page)).text(), expected);
   }
   for (const url of ['./', './index.html']) {
     const alias = await app.request(url);
