@@ -181,12 +181,18 @@
     if (typeof caches === 'undefined') return ready;
     let cache;
     try { cache = await caches.open(ART_CACHE); } catch (_) { return ready; }
+    let keys;
+    try { keys = await cache.keys(); } catch (_) { return ready; }
+    if (!keys.length) return ready;
+    const cachedUrls = new Set(keys.map(request => String(request.url || request)));
     let cursor = 0;
     await Promise.all(Array.from({length: 8}, async () => {
       while (cursor < group.files.length) {
         const index = cursor++;
+        const url = new URL(group.files[index].url, base).href;
+        if (!cachedUrls.has(url)) continue;
         try {
-          const response = await cache.match(new URL(group.files[index].url, base).href);
+          const response = await cache.match(url);
           if (response && response.headers.get(HASH_HEADER) === group.files[index].sha256) ready.add(index);
         } catch (_) {}
       }
@@ -232,18 +238,25 @@
     syncAllButton();
     updateFloating();
   }
+  async function scanRemote(state, controller, checkId) {
+    const ready = await bounded(scanReady(controller, state.group), 8000, '本机缓存检查超时');
+    if (checkId !== state.checkId || state.running) return;
+    applyReady(state, ready);
+  }
   async function checkDeck(state) {
     const checkId = ++state.checkId;
     try {
       const local = await scanLocal(state.group);
       if (checkId !== state.checkId || state.running) return;
-      if (local.size) applyReady(state, local);
+      applyReady(state, local);
       if (local.size === state.group.files.length) return;
-      const controller = await worker(() => { if (checkId === state.checkId && !state.verified.size) state.status.textContent = '正在安装离线核心…'; });
+      let controller = navigator.serviceWorker?.controller || null;
+      if (!controller) {
+        try { controller = (await navigator.serviceWorker.getRegistration(base.href))?.active || null; } catch (_) {}
+      }
+      if (!controller) return;
       if (checkId !== state.checkId || state.running) return;
-      const ready = await bounded(scanReady(controller, state.group), 8000, '本机缓存检查超时');
-      if (checkId !== state.checkId || state.running) return;
-      applyReady(state, ready);
+      await scanRemote(state, controller, checkId);
     } catch (error) {
       if (checkId === state.checkId && !state.running && !state.verified.size && state.button.isConnected) {
         state.button.disabled = false;
@@ -317,10 +330,13 @@
     void startDeck(state);
   }
   async function loadGroups() {
-    let response;
-    try { response = await bounded(fetch(new URL('offline-library.json', base)), 10000, '牌库清单加载超时'); if (!response.ok) throw Error('清单请求失败'); }
-    catch (_) { response = await bounded(caches.match(new URL('offline-library.json', base).href), 3000, '读取本机清单超时'); if (!response?.ok) throw Error('牌库清单暂时无法加载，请联网后点击重试'); }
-    return await bounded(response.json(), 5000, '牌库清单读取超时，请重试');
+    let response = null;
+    try { const cached = await bounded(caches.match(new URL('offline-library.json', base).href), 3000, '读取本机清单超时'); if (cached?.ok) response = cached; } catch (_) {}
+    if (!response) {
+      try { response = await bounded(fetch(new URL('offline-library.json', base)), 10000, '牌库清单加载超时'); if (!response.ok) throw Error('清单请求失败'); }
+      catch (_) { throw Error('牌库清单暂时无法加载，请联网后点击重试'); }
+    }
+    return await bounded(response.json(), 15000, '牌库清单读取超时，请重试');
   }
   async function render() {
     groups = await loadGroups();

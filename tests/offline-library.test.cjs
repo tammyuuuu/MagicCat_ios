@@ -343,32 +343,15 @@ test('Escape and 收起并继续 only collapse; close button aria-label says dow
   assert.equal(floating.textContent, '下载完成');
 });
 
-test('worker wait shows 正在安装离线核心… and continues automatically after ready', async () => {
+test('without a controller the local Cache API result shows immediately without 正在安装 wait', async () => {
   const manifest = [groupOf('a', '测试甲', 4)];
   const {controller, state} = makeController();
-  let resolveReady;
-  const ready = new Promise(resolve => { resolveReady = resolve; });
-  let registerCalls = 0;
-  const registration = {active: null};
-  const serviceWorker = {
-    controller: null,
-    getRegistration: async () => null,
-    register: async () => { registerCalls++; return registration; },
-    ready
-  };
-  const {entry, rows, context} = boot(manifest, null, serviceWorker);
+  const {entry, rows} = boot(manifest, null);
   await entry.onclick();
   const row = rows.children[0];
-  await waitFor(() => rows.children.length === 1 && statusOf(row).textContent === '正在安装离线核心…');
-  assert.ok(registerCalls > 0);
-  await new Promise(resolve => setTimeout(resolve, 400));
-  assert.equal(statusOf(row).textContent, '正在安装离线核心…', 'still waiting instead of timing out');
-  assert.equal(state.checkBatches || 0, 0);
-  registration.active = controller;
-  resolveReady(registration);
   await waitFor(() => /已完成 0\/4/.test(statusOf(row).textContent));
-  assert.ok(state.checkBatches > 0, 'the readiness scan continued after ready');
-  assert.ok(context);
+  assert.equal(statusOf(row).textContent.includes('正在安装'), false);
+  assert.equal(state.checkBatches || 0, 0);
 });
 
 test('download uses the page Cache API fallback without waiting for a controller', async () => {
@@ -434,7 +417,7 @@ test('reopening the dialog rechecks non-running decks without rebuilding rows', 
   assert.equal(buttonOf(row).textContent, '已下载');
 });
 
-test('reopening after a stuck install check reruns the scan once a controller is ready', async () => {
+test('reopening picks up the controller scan once a controller becomes active', async () => {
   const manifest = [groupOf('a', '测试甲', 3)];
   const {controller, state} = makeController();
   const registration = {active: null};
@@ -447,13 +430,28 @@ test('reopening after a stuck install check reruns the scan once a controller is
   const env = boot(manifest, null, serviceWorker);
   await env.entry.onclick();
   const row = env.rows.children[0];
-  await waitFor(() => statusOf(row).textContent === '正在安装离线核心…');
+  await waitFor(() => /已完成 0\/3/.test(statusOf(row).textContent));
   assert.equal(state.checkBatches || 0, 0);
+  for (const file of manifest[0].files) state.ready.add(file.url);
   registration.active = controller;
   serviceWorker.controller = controller;
   env.dialog.querySelector('.offline-close').click();
   await env.entry.onclick();
-  await waitFor(() => /已完成 0\/3/.test(statusOf(row).textContent));
+  await waitFor(() => /已完成 3\/3/.test(statusOf(row).textContent));
   assert.equal(env.rows.children[0], row, 'row was not rebuilt');
   assert.ok(state.checkBatches > 0);
+});
+
+test('offline list is read from the local cache first without waiting on the network', async () => {
+  const manifest = [groupOf('a', '测试甲', 2)];
+  const {controller} = makeController();
+  const env = boot(manifest, controller);
+  const cache = await env.context.caches.open('cached-list');
+  await cache.put(new URL('offline-library.json', 'https://example.test/tarot/reading_ios.html').href,
+    new Response(JSON.stringify(manifest), {headers: {'Content-Type': 'application/json'}}));
+  env.context.fetch = async () => { throw new Error('network should not be needed'); };
+  await env.entry.onclick();
+  const row = env.rows.children[0];
+  assert.ok(row);
+  assert.equal(row.children[0].textContent, '测试甲');
 });
