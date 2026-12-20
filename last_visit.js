@@ -8,7 +8,9 @@ var MagicVisit = (() => {
     'bird_ios.html': ['records'],
     'wish_ios.html': [],
     'lingjing_ios.html': ['report', 'pool', 'book'],
-    'jing_ios.html': ['practice', 'timer', 'retreat', 'realm', 'journal']
+    'jing_ios.html': ['practice', 'timer', 'retreat', 'realm', 'journal'],
+    'lingpu_ios.html': ['garden', 'dew', 'codex'],
+    'zhuque_ios.html': ['talisman', 'altar', 'record']
   };
   const aspects = ['rouge', 'paper', 'apricot', 'jade'];
   const base = new URL('./', location.href);
@@ -27,13 +29,13 @@ var MagicVisit = (() => {
       if (east && aspects.includes(aspect)) route.searchParams.set('aspect', aspect);
       const cast = url.searchParams.get('cast');
       if (page === 'bird_ios.html' && ['time', 'yarrow'].includes(cast)) route.searchParams.set('cast', cast);
-      if (page === 'wish_ios.html' && ['paper','jade'].includes(url.searchParams.get('legacy'))) {
+      if (page === 'wish_ios.html' && ['rouge','paper','jade','apricot'].includes(url.searchParams.get('legacy'))) {
         route.searchParams.delete('aspect');
         route.searchParams.set('legacy', url.searchParams.get('legacy'));
       }
       const view = url.searchParams.get('view');
       if (pages[page].includes(view)) route.searchParams.set('view', view);
-      if (page === 'lingjing_ios.html' || page === 'jing_ios.html') {
+      if (page === 'lingjing_ios.html' || page === 'jing_ios.html' || page === 'lingpu_ios.html' || page === 'zhuque_ios.html') {
         const hash = url.hash.slice(1);
         const safeView = pages[page].includes(hash) ? hash :
           ['edit', 'preview'].includes(hash) ? 'report' : hash.startsWith('detail:') ? 'book' : '';

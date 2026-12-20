@@ -22,13 +22,14 @@ body[data-world=east] :is(#wishPalette,#birdPalette):not([hidden]){
 #wishPalette a{grid-column:1/-1;text-align:center;padding:10px 0 3px;border-top:1px solid var(--line);font-size:14px;color:var(--gold);text-decoration:none}
 @media(max-width:355px){body[data-world=east] a.east-nav-link{padding:0 8px;letter-spacing:0}}
 
-body[data-world=east] #birdPalette:not([hidden]) {
+body[data-world=east] :is(#wishPalette,#birdPalette):not([hidden]) {
   gap: 12px 8px;
   max-height: calc(100dvh - 84px - env(safe-area-inset-top));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#birdPalette button[data-palette] { padding-inline: 3px; min-height: 78px; }
+:is(#wishPalette,#birdPalette) button[data-palette],
+:is(#wishPalette,#birdPalette) button[data-wish-palette] { padding-inline: 3px; min-height: 78px; }
 .beast-badge {
   display: grid;
   place-items: center;
@@ -41,4 +42,5 @@ body[data-world=east] #birdPalette:not([hidden]) {
 .beast-rouge { --cut: #f9e2d7; color: #a73b33; }
 .beast-paper { --cut: #f7f0df; color: #7b5d35; }
 .beast-apricot { --cut: #e2efdf; color: #377155; }
+html[data-wish-theme]:not([data-bird-theme]){--surface:var(--bg1);--surface-ink:var(--ink);--surface-accent:var(--gold-hi,var(--gold));--surface-edge:var(--bronze);}
 .beast-jade { --cut: #e0e9ee; color: #375f76; }

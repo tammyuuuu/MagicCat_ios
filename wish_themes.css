@@ -3,6 +3,7 @@ html[data-wish-theme="rouge"]{--bg0:#310b08;--bg1:#39150f;--bg2:#54251a;--ink:#e
 html[data-wish-theme="paper"]{--bg0:#fffdf7;--bg1:#fffdf6;--bg2:#f7efd9;--ink:#292720;--ink-dim:#716554;--jade:#806b45;--jade-dim:#716554;--gold:#806337;--gold-hi:#6b502b;--bronze:#bba06a;--line:#bba06a88;--line-soft:#bba06a44;--wash:#fffdf7aa;--cloth:url('图片/玄鸟/baihu_brocade_tile_master_v01.webp');}
 html[data-wish-theme="jade"]{--bg0:#0b1929;--bg1:#12273b;--bg2:#1d3850;--ink:#e9e0cf;--ink-dim:#b1c2ce;--jade:#8daec7;--jade-dim:#b1c2ce;--gold:#d1b77f;--gold-hi:#eed6a4;--bronze:#b49a65;--line:#b49a6566;--line-soft:#b49a6533;--wash:#0b1929bb;--cloth:url('图片/玄鸟/xuanwu_brocade_tile_master_v01.webp');}
 html[data-wish-theme="apricot"]{--bg0:#edf4e9;--bg1:#f7faf0;--bg2:#e3efd9;--ink:#242d26;--ink-dim:#55715e;--jade:#386b52;--jade-dim:#55715e;--gold:#71552b;--gold-hi:#66502d;--bronze:#a99b6d;--line:#a99b6d88;--line-soft:#a99b6d44;--wash:#edf4e9cc;--cloth:url('图片/玄鸟/qinglong_brocade_tile_master_v01.webp');}
+html[data-wish-theme]{--surface:var(--bg1);--surface-ink:var(--ink);--surface-accent:var(--gold-hi);--surface-edge:var(--bronze);}
 html[data-wish-theme] .desk{background:linear-gradient(var(--wash),var(--wash)),var(--cloth) repeat;background-size:auto,640px 640px;}
 html[data-wish-theme] .desk::before{display:none;}
 html[data-wish-theme] :is(.modal,.detail,.traces-drawer,.confirm,.toast){background:var(--bg1);color:var(--ink);box-shadow:none;}

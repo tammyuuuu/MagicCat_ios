@@ -1,0 +1,266 @@
+// Behaviour tests for offline-library.js scheduling: shared pool, multiple groups,
+// per-group pause and per-image retry/timeout that does not stop the rest of the group.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const crypto = require('node:crypto');
+
+const ROOT = require('node:path').join(__dirname, '..');
+const sha = value => crypto.createHash('sha256').update(value).digest('hex');
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = String(tag).toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.className = '';
+    this.dataset = {};
+    this.style = {};
+    this.attributes = {};
+    this.listeners = {};
+    this.textContent = '';
+    this.disabled = false;
+    this.value = 0;
+    this.max = 0;
+    this.hidden = false;
+    this.open = false;
+    this.isConnected = true;
+    this.type = '';
+    this.onclick = null;
+    this.onchange = null;
+    this._html = '';
+    this._desc = [];
+  }
+  append(...nodes) { for (const node of nodes) if (node && node.tagName) { node.parentNode = this; this.children.push(node); } }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  click() { if (this.onclick) return this.onclick(); }
+  focus() {}
+  querySelector(selector) { return this.all().find(node => matches(node, selector)) || null; }
+  all() {
+    const out = [];
+    const walk = node => {
+      for (const child of node.children) { out.push(child); walk(child); }
+      for (const child of node._desc) out.push(child);
+    };
+    walk(this);
+    return out;
+  }
+  set innerHTML(html) {
+    this._html = html;
+    this._desc = [];
+    const re = /<(\w+)([^>]*)>/g;
+    let match;
+    while ((match = re.exec(html))) {
+      const tag = match[1].toLowerCase();
+      if (!['button', 'div', 'section', 'header', 'h2', 'h3', 'span', 'ol', 'li', 'p', 'small', 'input'].includes(tag)) continue;
+      const node = new FakeElement(tag);
+      node.className = (match[2].match(/class="([^"]*)"/) || [])[1] || '';
+      const stop = html.indexOf('<', re.lastIndex);
+      node.textContent = (stop < 0 ? html.slice(re.lastIndex) : html.slice(re.lastIndex, stop)).trim();
+      this._desc.push(node);
+    }
+  }
+  get innerHTML() { return this._html; }
+}
+function matches(node, selector) {
+  if (selector.startsWith('.')) return node.className.split(/\s+/).includes(selector.slice(1));
+  if (selector.startsWith('#')) return node.attributes.id === selector.slice(1) || node.id === selector.slice(1);
+  return node.tagName.toLowerCase() === selector.toLowerCase();
+}
+
+class MemoryCache {
+  constructor() { this.map = new Map(); }
+  key(value) { return typeof value === 'string' ? value : value.url; }
+  async match(key) { return this.map.get(this.key(key))?.clone(); }
+  async put(key, value) { this.map.set(this.key(key), value.clone()); }
+  async keys() { return [...this.map.keys()].map(url => ({url})); }
+  async delete(key) { return this.map.delete(this.key(key)); }
+}
+
+function groupOf(id, name, count) {
+  const files = Array.from({length: count}, (_, i) => {
+    const url = `图片/${name}/${i}.webp`;
+    const data = Buffer.from(`fixture:${name}:${i}`);
+    return {url, bytes: data.length, sha256: sha(data)};
+  });
+  return {id, name, files, bytes: files.reduce((sum, file) => sum + file.bytes, 0)};
+}
+
+function makeController() {
+  const state = {
+    ready: new Set(), attempts: new Map(), active: 0, maxActive: 0,
+    rules: new Map(), timer: null
+  };
+  const relative = url => decodeURIComponent(new URL(url).pathname).replace(/^\/tarot\//, '');
+  function reply(port, data, ms = 0) { setTimeout(() => port.postMessage(data), ms); }
+  const controller = {
+    postMessage(message, ports) {
+      const path = relative(message.url);
+      const port = ports[0];
+      if (message.type === 'CHECK_ART') {
+        reply(port, state.ready.has(path) ? {ok: true, reused: true} : {ok: true, reused: false});
+        return;
+      }
+      const attempt = (state.attempts.get(path) || 0) + 1;
+      state.attempts.set(path, attempt);
+      const rule = typeof state.rules.get(path) === 'function' ? state.rules.get(path)(attempt) : state.rules.get(path);
+      if (rule === 'hang') return;
+      state.active++;
+      state.maxActive = Math.max(state.maxActive, state.active);
+      const delay = rule?.delay ?? 4;
+      setTimeout(() => {
+        state.active--;
+        if (rule === 'fail' || rule === 'bad' || (rule && rule.kind === 'fail')) return port.postMessage({ok: false, error: rule?.message || '网络错误'});
+        state.ready.add(path);
+        port.postMessage({ok: true, reused: false});
+      }, delay);
+    }
+  };
+  return {controller, state};
+}
+
+function boot(manifest, controller) {
+  const doc = {
+    baseURI: 'https://example.test/tarot/reading_ios.html',
+    body: new FakeElement('body'),
+    createElement(tag) { return new FakeElement(tag); },
+    querySelector(selector) { return doc._top.get(selector) || null; },
+    _top: new Map()
+  };
+  const drawer = new FakeElement('div');
+  doc._top.set('#drawerDeck', drawer);
+  const stores = new Map();
+  const caches = {
+    async open(name) { if (!stores.has(name)) stores.set(name, new MemoryCache()); return stores.get(name); },
+    async match(url) { for (const cache of stores.values()) { const hit = await cache.match(url); if (hit) return hit; } return undefined; }
+  };
+  const timers = { real: setTimeout };
+  const scaledTimeout = (fn, ms) => setTimeout(fn, ms >= 30000 ? 30 : ms >= 8000 ? 300 : ms >= 300 ? 10 : ms);
+  const context = {
+    document: doc,
+    window: {isSecureContext: true},
+    navigator: {serviceWorker: {controller}, storage: {persist: async () => true}, canShare: undefined, share: async () => {}},
+    MessageChannel: class {
+      constructor() {
+        const self = this;
+        this.port1 = {onmessage: null, close() {}, postMessage(data) { if (self.port1.onmessage) self.port1.onmessage({data}); }};
+        this.port2 = {postMessage(data) { if (self.port1.onmessage) self.port1.onmessage({data}); }};
+      }
+    },
+    URL, setTimeout: scaledTimeout, clearTimeout, fetch: async url => {
+      if (String(url).includes('offline-library.json')) return new Response(JSON.stringify(manifest), {status: 200, headers: {'Content-Type': 'application/json'}});
+      throw new Error('unexpected fetch ' + url);
+    },
+    caches, crypto: crypto.webcrypto, TextEncoder, TextDecoder, Response, Headers, Blob
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(ROOT + '/offline-library.js', 'utf8'), context);
+  const entry = drawer.children[0].children[0];
+  const dialog = doc.body.children.find(node => node.tagName === 'DIALOG');
+  const rows = dialog.querySelector('.offline-decks');
+  return {context, doc, dialog, rows, entry};
+}
+
+async function waitFor(check, timeout = 3000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (await check()) return;
+    await new Promise(resolve => setTimeout(resolve, 4));
+  }
+  throw new Error('condition timeout');
+}
+const buttonOf = row => row.children.find(node => node.tagName === 'BUTTON');
+const statusOf = row => row.children[1];
+const progressOf = row => row.children[2];
+
+test('two groups share one pool with at most six in-flight image requests', async () => {
+  const manifest = [groupOf('a', '测试甲', 18), groupOf('b', '测试乙', 16)];
+  const {controller, state} = makeController();
+  const {entry, rows, dialog} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 2 && [...rows.children].every(row => /已完成 \d+\/\d+/.test(statusOf(row).textContent)));
+  const [a, b] = rows.children;
+  buttonOf(a).click();
+  buttonOf(b).click();
+  await waitFor(() => buttonOf(a).textContent === '已下载' && buttonOf(b).textContent === '已下载', 5000);
+  assert.equal(state.maxActive, 6, 'total in-flight cap is six across both groups');
+  assert.equal(state.attempts.size, 34, 'both groups downloaded');
+  assert.equal(progressOf(a).value, 18);
+  assert.equal(progressOf(b).value, 16);
+  assert.equal(buttonOf(a).textContent, '已下载');
+  assert.equal(buttonOf(b).textContent, '已下载');
+  assert.equal(dialog.querySelector('.offline-download-all').disabled, true);
+});
+
+test('the all-download button starts every unfinished group through the same pool', async () => {
+  const manifest = [groupOf('a', '测试甲', 8), groupOf('b', '测试乙', 8), groupOf('c', '测试丙', 8)];
+  const {controller, state} = makeController();
+  const {entry, rows, dialog} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 3 && [...rows.children].every(row => /已完成 \d+\/\d+/.test(statusOf(row).textContent)));
+  dialog.querySelector('.offline-download-all').click();
+  await waitFor(() => [...rows.children].every(row => buttonOf(row).textContent === '已下载'), 5000);
+  assert.equal(state.maxActive, 6);
+  assert.equal(state.attempts.size, 24);
+});
+
+test('a failed or timed-out image retries twice, is counted as failed, and the rest continue', async () => {
+  const manifest = [groupOf('a', '测试甲', 6)];
+  const {controller, state} = makeController();
+  state.rules.set('图片/测试甲/1.webp', 'fail');
+  state.rules.set('图片/测试甲/2.webp', 'hang');
+  const {entry, rows} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 1 && /已完成 \d+\/\d+/.test(statusOf(rows.children[0]).textContent));
+  const row = rows.children[0];
+  buttonOf(row).click();
+  await waitFor(() => /完成 4\/6/.test(statusOf(row).textContent), 5000);
+  assert.equal(state.attempts.get('图片/测试甲/1.webp'), 3, 'initial try plus two retries');
+  assert.equal(state.attempts.get('图片/测试甲/2.webp'), 3, 'timed out image also retried twice');
+  assert.equal(progressOf(row).value, 4);
+  assert.match(statusOf(row).textContent, /完成 4\/6/);
+  assert.match(statusOf(row).textContent, /失败 2/);
+  assert.equal(buttonOf(row).textContent, '下载 / 补齐');
+  assert.equal(buttonOf(row).disabled, false);
+  assert.equal(state.ready.size, 4);
+  // Clicking again only retries the missing images; confirmed files are not requested again.
+  state.rules.set('图片/测试甲/1.webp', undefined);
+  state.rules.set('图片/测试甲/2.webp', undefined);
+  const before = state.attempts.get('图片/测试甲/0.webp');
+  buttonOf(row).click();
+  await waitFor(() => /已完成 6\/6/.test(statusOf(row).textContent), 5000);
+  assert.equal(state.attempts.get('图片/测试甲/0.webp'), before, 'successful images are skipped on a later attempt');
+  assert.equal(state.attempts.get('图片/测试甲/1.webp'), 4);
+  assert.equal(buttonOf(row).textContent, '已下载');
+});
+
+test('pausing one group and closing the dialog leaves another group running', async () => {
+  const manifest = [groupOf('a', '测试甲', 20), groupOf('b', '测试乙', 20)];
+  const {controller, state} = makeController();
+  const {entry, rows, dialog} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 2 && [...rows.children].every(row => /已完成 \d+\/\d+/.test(statusOf(row).textContent)));
+  for (const rule of state.rules.keys()) state.rules.delete(rule);
+  // Slow both groups down a little.
+  state.rules = new Map();
+  const [a, b] = rows.children;
+  buttonOf(a).click();
+  buttonOf(b).click();
+  await waitFor(() => state.active >= 2);
+  buttonOf(a).click(); // pause only group A
+  assert.equal(buttonOf(a).textContent, '正在暂停…');
+  dialog.querySelector('.offline-close').click(); // closing must not pause B
+  await waitFor(() => buttonOf(b).textContent === '已下载', 5000);
+  assert.equal(buttonOf(b).textContent, '已下载');
+  assert.match(statusOf(a).textContent, /已暂停/);
+  assert.ok(progressOf(a).value < 20);
+  assert.equal(buttonOf(a).textContent, '继续下载');
+  buttonOf(a).click();
+  await waitFor(() => buttonOf(a).textContent === '已下载', 5000);
+  assert.equal(progressOf(a).value, 20);
+});

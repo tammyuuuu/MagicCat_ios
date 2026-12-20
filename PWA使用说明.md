@@ -16,6 +16,10 @@ Service Worker 在部署目录注册，兼容 GitHub Pages 子目录。根地址
 
 下载完成后可以断网使用，暂停、关闭或失败保留已完成图片，再次点击补齐缺失内容。更新牌面后，已验证未变的图片直接复用，只有变化或缺失的图片重新下载。牌包存放在当前浏览器的缓存中，无需手动解压。iPhone 主屏幕应用应在安装后从主屏幕打开，再在应用中下载牌包。
 
+可以同时点击多个牌组（或「全部下载」）：所有牌组共用一个最多 6 路并发的下载池，每组的运行与暂停状态互相独立，关闭弹窗不影响其他组。单张图片超时、网络错误或校验失败只影响这一张，会自动重试最多 2 次（短退避）；仍失败则计入失败数并继续后面的图片。结束后显示完成与失败数，已成功写入的保留，再次点击只补缺失。
+
+「离线图库 → 整包备份」的「导出完整备份」会把已下载完成的牌组图片和魔法档案打成一个 store-only 的 .zip（`backup.json` 与和站内 URL 同相对路径的图片）。通过 `navigator.share({files:[file]})` 或 `a[download]` 保存到「文件」/ iCloud Drive。「从备份恢复」选择 .zip，按当前 `offline-library.json` 的 url 与 sha256 校验，只接受清单中存在且哈希一致的图片并写入 ART_CACHE（带 `X-MagicCat-Verified-SHA256`），未知或不一致的跳过，不清空已有缓存，并显示恢复 x/y。
+
 直接新增或替换 WebP 后运行 `python tools/build_offline_library.py` 并提交生成的 `offline-library.json`；从 PNG 转换的 `prepare_pwa.py` 会自动执行这一步。清单中的哈希用于校验内容和判断单图变化。页面每次打开会重新检查缓存完成数量。
 
 项目中全部 PNG 已转换为直接引用的 WebP，包括牌面、水晶、review 图和图标。PNG 原稿移到项目外 `D:\file\fun\code\ios-png-originals`，按原目录结构保存。原先已有的同名 WebP 保留，转换结果使用 `-from-png.webp` 后缀避免覆盖。页面直接请求 WebP，首次打开也使用 WebP；不再维护 `optimized/` 的重复图片。

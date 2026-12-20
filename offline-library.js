@@ -23,25 +23,59 @@
   const dialog = document.createElement('dialog');
   dialog.className = 'offline-dialog';
   dialog.setAttribute('aria-labelledby', 'offline-title');
-  dialog.innerHTML = '<header class="offline-header"><div><span class="offline-eyebrow">随身图库</span><h2 id="offline-title">离线图库</h2></div><button type="button" class="offline-close" aria-label="关闭离线牌库">✕</button></header><div class="offline-layout"><section class="offline-guide"><h3>如何使用</h3><ol><li>连接 Wi-Fi，选择想带走的牌组或壁纸。</li><li>点击下载，保持页面打开至完成。</li><li>断网后照常使用已下载的牌图和壁纸。</li></ol><p>可随时暂停，已下载部分会保留；再次点击即可补齐。</p><small>更新无需重新添加主屏幕图标。请从原主屏幕应用打开牌库；清理网站数据或移除应用可能影响本地缓存。</small></section><section class="offline-downloads"><h3>下载牌组与壁纸</h3><div class="offline-decks">正在检查…</div></section></div>';
+  dialog.innerHTML = '<header class="offline-header"><div><span class="offline-eyebrow">随身图库</span><h2 id="offline-title">离线图库</h2></div><button type="button" class="offline-close" aria-label="关闭离线牌库">✕</button></header>' +
+    '<div class="offline-layout"><section class="offline-guide"><h3>如何使用</h3><ol><li>连接 Wi-Fi，选择想带走的牌组或壁纸。</li><li>可同时选择多个牌组，它们共用一个最多 6 路并发的下载池；单张图片失败会自动重试。</li><li>断网后照常使用已下载的牌图和壁纸。</li></ol><p>可随时暂停某个牌组，已下载部分会保留；再次点击即可补齐。</p><small>更新无需重新添加主屏幕图标。请从原主屏幕应用打开牌库；清理网站数据或移除应用可能影响本地缓存。</small>' +
+    '<div class="offline-backup"><h3>整包备份</h3><p>把已下载的牌组图片和魔法档案打包成一个 .zip，可保存到「文件」或 iCloud Drive。</p><div class="offline-backup-actions"><button type="button" class="offline-action offline-backup-export">导出完整备份</button><button type="button" class="offline-action offline-backup-restore">从备份恢复</button></div><input type="file" accept=".zip" class="offline-backup-file" hidden><div class="offline-backup-status" aria-live="polite"></div><div class="offline-backup-result"></div></div>' +
+    '</section><section class="offline-downloads"><h3>下载牌组与壁纸</h3><button type="button" class="offline-action offline-download-all">全部下载</button><div class="offline-decks">正在检查…</div></section></div>';
   document.body.append(dialog);
   const rows = dialog.querySelector('.offline-decks');
-  let running = false, paused = false, groups = [];
+  const allButton = dialog.querySelector('.offline-download-all');
+  const backupExport = dialog.querySelector('.offline-backup-export');
+  const backupRestore = dialog.querySelector('.offline-backup-restore');
+  const backupFile = dialog.querySelector('.offline-backup-file');
+  const backupStatus = dialog.querySelector('.offline-backup-status');
+  const backupResult = dialog.querySelector('.offline-backup-result');
   const base = new URL('./', document.baseURI);
-  const buttons = [];
-  dialog.querySelector('button').onclick = () => { paused = true; dialog.close(); };
-  dialog.addEventListener('cancel', () => { paused = true; });
-  function bounded(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
-  async function worker(){
-    if(!('serviceWorker' in navigator)||!window.isSecureContext)throw new Error('请通过 HTTPS 网站打开离线牌库');
+  const ART_CACHE = 'magiccat-' + base.pathname + 'art-v1';
+  const HASH_HEADER = 'X-MagicCat-Verified-SHA256';
+  const MAX_CONCURRENT = 6;
+  const RETRY_LIMIT = 2;
+  let groups = null, decks = [], rendering = false, backupBusy = false;
+
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.addEventListener('cancel', () => {});
+
+  // One shared pool for every group: total in-flight work never exceeds MAX_CONCURRENT.
+  let activeSlots = 0;
+  const slotQueue = [];
+  function takeSlot() {
+    if (activeSlots < MAX_CONCURRENT) { activeSlots++; return Promise.resolve(); }
+    return new Promise(resolve => slotQueue.push(resolve));
+  }
+  function freeSlot() {
+    const next = slotQueue.shift();
+    if (next) next(); else activeSlots--;
+  }
+  async function withSlot(task) {
+    await takeSlot();
+    try { return await task(); } finally { freeSlot(); }
+  }
+  function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+  function bounded(promise, ms, message) {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
+  }
+  async function worker() {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) throw new Error('请通过 HTTPS 网站打开离线牌库');
     // A waiting update must not block an already working offline library.
-    if(navigator.serviceWorker.controller)return navigator.serviceWorker.controller;
-    let registration=await bounded(navigator.serviceWorker.getRegistration(base.href),8000,'离线程序检查超时，请重试');
-    if(registration?.active)return registration.active;
-    if(!registration)registration=await bounded(navigator.serviceWorker.register(new URL('sw.js',base),{updateViaCache:'none'}),12000,'离线程序安装超时，请保持联网后重试');
-    if(registration.active)return registration.active;
-    registration=await bounded(navigator.serviceWorker.ready,15000,'离线程序尚未准备好，请稍后重试；无需重新添加主屏幕');
-    return navigator.serviceWorker.controller||registration.active;
+    if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+    let registration = await bounded(navigator.serviceWorker.getRegistration(base.href), 8000, '离线程序检查超时，请重试');
+    if (registration?.active) return registration.active;
+    if (!registration) registration = await bounded(navigator.serviceWorker.register(new URL('sw.js', base), {updateViaCache: 'none'}), 12000, '离线程序安装超时，请保持联网后重试');
+    if (registration.active) return registration.active;
+    registration = await bounded(navigator.serviceWorker.ready, 15000, '离线程序尚未准备好，请稍后重试；无需重新添加主屏幕');
+    return navigator.serviceWorker.controller || registration.active;
   }
   function checkOrDownload(controller, file, type) {
     return new Promise((resolve, reject) => {
@@ -51,72 +85,208 @@
         clearTimeout(timer); channel.port1.close();
         event.data.ok ? resolve(event.data) : reject(new Error(event.data.error));
       };
-      controller.postMessage({type, url:new URL(file.url,base).href, sha256:file.sha256}, [channel.port2]);
+      controller.postMessage({type, url: new URL(file.url, base).href, sha256: file.sha256}, [channel.port2]);
     });
   }
-  async function countReady(group){
-    const controller = await worker();
-    let count = 0, cursor = 0;
-    await Promise.all(Array.from({length:4}, async () => {
+  async function scanReady(controller, group) {
+    const ready = new Set();
+    let cursor = 0;
+    await Promise.all(Array.from({length: 4}, async () => {
       while (cursor < group.files.length) {
-        const result = await checkOrDownload(controller, group.files[cursor++], 'CHECK_ART');
-        if (result.reused) count++;
+        const index = cursor++;
+        const result = await withSlot(() => checkOrDownload(controller, group.files[index], 'CHECK_ART'));
+        if (result.reused) ready.add(index);
       }
     }));
-    return count;
+    return ready;
+  }
+  async function downloadWithRetry(controller, file) {
+    let lastError;
+    for (let attempt = 0; attempt <= RETRY_LIMIT; attempt++) {
+      try { return await checkOrDownload(controller, file, 'CACHE_ART'); }
+      catch (error) {
+        lastError = error;
+        if (attempt < RETRY_LIMIT) await delay(300 * (attempt + 1));
+      }
+    }
+    throw lastError;
+  }
+  function syncAllButton() {
+    if (!decks.length || !allButton) return;
+    const complete = decks.every(state => state.verified.size === state.group.files.length);
+    allButton.disabled = complete;
+    allButton.textContent = complete ? '全部已下载' : '全部下载';
+  }
+  async function checkDeck(state) {
+    try {
+      const controller = await worker();
+      const ready = await bounded(scanReady(controller, state.group), 8000, '本机缓存检查超时');
+      if (state.running) return;
+      state.verified = ready;
+      const total = state.group.files.length;
+      state.progress.value = ready.size;
+      state.progress.max = total;
+      state.button.dataset.complete = String(ready.size === total);
+      state.button.disabled = ready.size === total;
+      state.button.textContent = ready.size === total ? '已下载' : '下载 / 补齐';
+      state.status.textContent = `${total} 张图片 · ${state.size} MB · 已完成 ${ready.size}/${total}`;
+      syncAllButton();
+    } catch (error) {
+      if (!state.running && state.button.isConnected) {
+        state.button.disabled = false;
+        state.status.textContent = '缓存暂时无法核对，可以点击下载 / 补齐重试';
+      }
+    }
+  }
+  async function startDeck(state) {
+    if (state.running) return;
+    state.running = true;
+    state.paused = false;
+    state.fail = 0;
+    state.button.textContent = '暂停下载';
+    navigator.storage?.persist?.().catch(() => {});
+    const total = state.group.files.length;
+    let controller;
+    try { controller = await worker(); }
+    catch (error) {
+      state.running = false;
+      state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';
+      state.status.textContent = error.message + '；已保留 ' + state.verified.size + '/' + total + '，可再次继续';
+      syncAllButton();
+      return;
+    }
+    await Promise.all(state.group.files.map((file, index) => withSlot(async () => {
+      if (state.paused || state.verified.has(index)) return;
+      try {
+        await downloadWithRetry(controller, file);
+        state.verified.add(index);
+        state.progress.value = state.verified.size;
+        state.status.textContent = '下载中 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail;
+      } catch (error) {
+        if (state.paused) return;
+        state.fail++;
+        state.status.textContent = '下载中 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail;
+      }
+    })));
+    state.running = false;
+    state.button.dataset.complete = String(state.verified.size === total);
+    state.button.disabled = state.verified.size === total;
+    if (state.paused) {
+      state.button.textContent = state.verified.size === total ? '已下载' : '继续下载';
+      state.status.textContent = '已暂停 · 已保留 ' + state.verified.size + '/' + total;
+    } else if (state.verified.size === total) {
+      state.button.textContent = '已下载';
+      state.status.textContent = '已完成 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail + ' · 可以离线使用';
+    } else {
+      state.button.textContent = '下载 / 补齐';
+      state.status.textContent = '完成 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail + ' · 可再次点击只补缺失';
+    }
+    syncAllButton();
+  }
+  function toggleDeck(state) {
+    if (state.running) {
+      if (!state.paused) { state.paused = true; state.button.textContent = '正在暂停…'; }
+      return;
+    }
+    void startDeck(state);
+  }
+  async function loadGroups() {
+    let response;
+    try { response = await bounded(fetch(new URL('offline-library.json', base)), 10000, '牌库清单加载超时'); if (!response.ok) throw Error('清单请求失败'); }
+    catch (_) { response = await bounded(caches.match(new URL('offline-library.json', base).href), 3000, '读取本机清单超时'); if (!response?.ok) throw Error('牌库清单暂时无法加载，请联网后点击重试'); }
+    return await bounded(response.json(), 5000, '牌库清单读取超时，请重试');
   }
   async function render() {
-    let response;try{response=await bounded(fetch(new URL('offline-library.json',base)),10000,'牌库清单加载超时');if(!response.ok)throw Error('清单请求失败');}catch(_){response=await bounded(caches.match(new URL('offline-library.json',base).href),3000,'读取本机清单超时');if(!response?.ok)throw Error('牌库清单暂时无法加载，请联网后点击重试');}
-    groups=await bounded(response.json(),5000,'牌库清单读取超时，请重试');
-    const checks=[];
-    rows.replaceChildren(); buttons.length = 0;
+    groups = await loadGroups();
+    rows.replaceChildren();
+    decks = [];
+    const checks = [];
     for (const group of groups) {
       const row = document.createElement('section');
       row.className = 'offline-deck';
       const title = document.createElement('strong'); title.textContent = group.name;
-      const status = document.createElement('div'); status.setAttribute('aria-live','polite');
+      const status = document.createElement('div'); status.setAttribute('aria-live', 'polite');
       const progress = document.createElement('progress'); progress.max = group.files.length; progress.style.width = '100%';
       const button = document.createElement('button'); button.type = 'button'; button.textContent = '下载 / 补齐';
       button.className = 'offline-download';
       const size = (group.bytes / 1024 / 1024).toFixed(1);
-      row.append(title,status,progress,button);rows.append(row);status.textContent='正在核对本机图片，可直接点击下载 / 补齐';button.disabled=false;
-      let ready=0;button.dataset.complete='false';buttons.push(button);
-      checks.push(async()=>{try{const count=await bounded(countReady(group),8000,'本机缓存检查超时');if(running||!button.isConnected)return;ready=count;button.dataset.complete=String(ready===group.files.length);button.disabled=ready===group.files.length;button.textContent=button.disabled?'已下载':'下载 / 补齐';progress.value=ready;status.textContent=`${group.files.length} 张图片 · ${size} MB · 已完成 ${ready}/${group.files.length}`;}catch(error){if(!running&&button.isConnected){button.disabled=false;status.textContent='缓存暂时无法核对，可以点击下载 / 补齐重试';}}});
-      button.onclick = async () => {
-        if (running) { paused = true; button.textContent = '正在暂停…'; return; }
-        running = true; paused = false;
-        navigator.storage?.persist?.().catch(() => {});
-        buttons.forEach(other => { other.disabled = other !== button; });
-        button.textContent = '暂停下载';
-        try {
-          const controller = await worker();
-          let completed = 0;
-          for (const file of group.files) {
-            if (paused) break;
-            await checkOrDownload(controller, file, 'CACHE_ART');
-            progress.value = ++completed;
-            status.textContent = `下载中 ${completed}/${group.files.length} · ${size} MB`;
-          }
-          ready = await bounded(countReady(group),8000,'缓存核对超时，可再次继续');
-          progress.value = ready;
-          status.textContent = ready === group.files.length ? `已完成 ${ready}/${ready} · 可以离线使用` : `已暂停 · 已保留 ${ready}/${group.files.length}`;
-        } catch (error) { try{ready=await bounded(countReady(group),4000,'缓存检查超时');}catch(_){}progress.value=ready;status.textContent=error.message+'；已保留 '+ready+'/'+group.files.length+'，可再次继续'; }
-        finally {
-          running = false;
-          button.dataset.complete = String(ready === group.files.length);
-          buttons.forEach(other => {
-            other.disabled = other.dataset.complete === 'true';
-            other.textContent = other.disabled ? '已下载' : '下载 / 补齐';
-          });
-        }
-      };
+      row.append(title, status, progress, button); rows.append(row);
+      status.textContent = '正在核对本机图片，可直接点击下载 / 补齐'; button.disabled = false;
+      button.dataset.complete = 'false';
+      const state = {group, size, status, progress, button, running: false, paused: false, verified: new Set(), fail: 0};
+      button.onclick = () => toggleDeck(state);
+      decks.push(state);
+      checks.push(() => checkDeck(state));
     }
-    void(async()=>{for(const check of checks)await check();})();
+    syncAllButton();
+    void (async () => { for (const check of checks) await check(); })();
   }
+
+  // ---- Whole-library backup (JSON archive + downloaded images) ----
+  backupExport.onclick = async () => {
+    if (backupBusy) return;
+    backupBusy = true;
+    backupExport.disabled = true;
+    backupResult.replaceChildren();
+    backupStatus.textContent = '正在准备完整备份…';
+    try {
+      const result = await MagicBackup.exportPackage();
+      backupStatus.textContent = `已生成完整备份：${result.groups} 组 · ${result.files} 张图片 · ${(result.bytes / 1024 / 1024).toFixed(1)} MB`;
+      let share = false;
+      try { share = navigator.canShare?.({files: [result.file]}); } catch {}
+      if (share) {
+        const shareButton = document.createElement('button');
+        shareButton.type = 'button'; shareButton.className = 'offline-action';
+        shareButton.textContent = '分享或保存到「文件」';
+        shareButton.onclick = async () => { try { await navigator.share({files: [result.file]}); } catch (error) { if (error.name !== 'AbortError') backupStatus.textContent = '未能分享：' + (error.message || error.name); } };
+        backupResult.append(shareButton);
+      }
+      const anchor = document.createElement('a');
+      anchor.className = 'offline-action'; anchor.download = result.file.name;
+      anchor.href = URL.createObjectURL(result.file); anchor.textContent = '保存备份文件 .zip';
+      backupResult.append(anchor);
+    } catch (error) {
+      backupStatus.textContent = error.message || '导出完整备份失败';
+    } finally {
+      backupBusy = false;
+      backupExport.disabled = false;
+    }
+  };
+  backupRestore.onclick = () => { backupFile.value = ''; backupFile.click(); };
+  backupFile.onchange = async () => {
+    const file = backupFile.files?.[0];
+    if (!file || backupBusy) return;
+    backupBusy = true;
+    backupRestore.disabled = true;
+    backupStatus.textContent = '正在读取备份并验证图片…';
+    try {
+      const result = await MagicBackup.restorePackage(file);
+      backupStatus.textContent = `恢复 ${result.restored}/${result.total}` + (result.skipped ? ` · 跳过 ${result.skipped}` : '');
+      for (const state of decks) if (!state.running) void checkDeck(state);
+    } catch (error) {
+      backupStatus.textContent = error.message || '从备份恢复失败';
+    } finally {
+      backupBusy = false;
+      backupRestore.disabled = false;
+      backupFile.value = '';
+    }
+  };
+
+  allButton.onclick = () => {
+    for (const state of decks) if (!state.running && state.verified.size < state.group.files.length) void startDeck(state);
+  };
   entry.onclick = async () => {
-    if(!dialog.open)dialog.showModal();
-    if (running) return;
+    if (!dialog.open) dialog.showModal();
+    if (rendering || decks.length) return;
+    rendering = true;
     rows.textContent = '正在检查…';
-    try { await render(); } catch(error) { rows.textContent=error.message;const retry=document.createElement('button');retry.type='button';retry.textContent='重新检查';retry.className='offline-download';retry.onclick=()=>entry.click();rows.append(document.createElement('br'),retry); }
+    try { await render(); } catch (error) {
+      decks = [];
+      rows.textContent = error.message;
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.textContent = '重新检查'; retry.className = 'offline-download';
+      retry.onclick = () => entry.click();
+      rows.append(document.createElement('br'), retry);
+    } finally { rendering = false; }
   };
 })();

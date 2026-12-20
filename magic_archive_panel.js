@@ -17,7 +17,7 @@
     title.textContent = '魔法设置';
     if (!title.parentNode) panel.prepend(title);
     panel.setAttribute('aria-label', '魔法设置');
-    document.querySelector('#themeToggle, #birdThemeToggle')?.setAttribute('aria-label', '魔法设置');
+    document.querySelector('#themeToggle, #birdThemeToggle, #wishThemeToggle')?.setAttribute('aria-label', '魔法设置');
 
     const section = create('section', '', 'magic-archive');
     section.setAttribute('aria-labelledby', 'magicArchiveTitle');
@@ -30,7 +30,21 @@
     const save = button('导出档案', exportArchive);
     const load = button('导入档案', () => { picker.value = ''; picker.click(); });
     section.append(heading, save, load, picker);
-    panel.append(section);
+    const anchor = panel.querySelector(':scope > a');
+    if (anchor) panel.insertBefore(section, anchor); else panel.append(section);
+
+    const fullSection = create('section', '', 'magic-archive magic-archive-full');
+    const fullHeading = create('h3', '完整备份');
+    const exportFull = button('导出完整备份', exportFullBackup);
+    const fullPicker = create('input');
+    fullPicker.type = 'file';
+    fullPicker.accept = '.zip';
+    fullPicker.hidden = true;
+    const restoreFull = button('从备份恢复', () => { fullPicker.value = ''; fullPicker.click(); });
+    const fullStatus = create('p', '', 'magic-archive-status');
+    fullStatus.setAttribute('aria-live', 'polite');
+    fullSection.append(fullHeading, exportFull, restoreFull, fullPicker, fullStatus);
+    if (anchor) panel.insertBefore(fullSection, anchor); else panel.append(fullSection);
 
     const review = create('dialog', '', 'magic-review');
     review.setAttribute('aria-labelledby', 'magicReviewTitle');
@@ -123,7 +137,7 @@
           return;
         }
         // The navigation query normally saves its aspect on load. Let the restored preference lead.
-        if (panel.id === 'birdPalette') {
+        if (panel.id === 'birdPalette' || panel.id === 'wishPalette') {
           const url = new URL(location.href);
           url.searchParams.delete('aspect');
           url.searchParams.delete('legacy');
@@ -141,9 +155,83 @@
           ...fileActions(current, true)
         ]);
     }));
+
+    function fullSaveActions(file) {
+      const download = button('保存到文件', () => {
+        const url = URL.createObjectURL(file);
+        const anchor = create('a');
+        anchor.href = url;
+        anchor.download = file.name;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        review.close();
+      });
+      let share = false;
+      try { share = navigator.canShare?.({files: [file]}); } catch {}
+      if (!share) return [download];
+      return [
+        button('分享或保存到「文件」', () => task(async () => {
+          try { await navigator.share({files: [file]}); }
+          catch (error) { if (error.name !== 'AbortError') download.focus(); }
+        })),
+        download
+      ];
+    }
+    async function exportFullBackup() {
+      if (busy) return;
+      busy = true;
+      exportFull.disabled = true;
+      restoreFull.disabled = true;
+      fullStatus.textContent = '正在准备完整备份…';
+      try {
+        const result = await MagicBackup.exportPackage();
+        fullStatus.textContent = `已生成完整备份：${result.groups} 组 · ${result.files} 张图片 · ${(result.bytes / 1024 / 1024).toFixed(1)} MB`;
+        show('导出完整备份', '备份包含已下载牌组的图片和魔法档案。请保存到「文件」或 iCloud Drive。',
+          [['文件', result.file.name], ['牌组', result.groups + ' 组'], ['图片', result.files + ' 张'], ['大小', (result.bytes / 1024 / 1024).toFixed(1) + ' MB']],
+          fullSaveActions(result.file));
+      } catch (error) {
+        fullStatus.textContent = error.message || '导出完整备份失败';
+        show('导出完整备份失败', error.message || '请稍后重试');
+      } finally {
+        busy = false;
+        exportFull.disabled = false;
+        restoreFull.disabled = false;
+      }
+    }
+    fullPicker.addEventListener('change', async () => {
+      const file = fullPicker.files?.[0];
+      if (!file || busy) return;
+      busy = true;
+      exportFull.disabled = true;
+      restoreFull.disabled = true;
+      fullStatus.textContent = '正在读取备份并验证图片…';
+      try {
+        const result = await MagicBackup.restorePackage(file);
+        fullStatus.textContent = `恢复 ${result.restored}/${result.total}` + (result.skipped ? ` · 跳过 ${result.skipped}` : '');
+        const actions = [];
+        if (result.archive) actions.push(button('恢复备份中的魔法档案', () => task(async () => {
+          if (!confirm('将用备份中的魔法档案恢复本机记录与设置，确认继续？')) return;
+          const current = await MagicArchive.backup();
+          await MagicArchive.restore(result.archive, 'replace', current);
+          location.reload();
+        })));
+        show('恢复完整备份', '已按当前牌库清单的地址和 SHA-256 校验，写入已下载图片缓存；已有缓存不会清空。',
+          [['恢复', result.restored + '/' + result.total], ['跳过', String(result.skipped)]], actions);
+      } catch (error) {
+        fullStatus.textContent = error.message || '从备份恢复失败';
+        show('恢复完整备份失败', error.message || '请检查备份文件后重试。');
+      } finally {
+        busy = false;
+        exportFull.disabled = false;
+        restoreFull.disabled = false;
+        fullPicker.value = '';
+      }
+    });
   }
 
-  const panel = document.getElementById('themeSheet') || document.getElementById('birdPalette');
+  const panel = document.getElementById('themeSheet') || document.getElementById('birdPalette') || document.getElementById('wishPalette');
   if (panel?.matches('section#themeSheet') && document.readyState === 'loading') {
     // The deferred offline library adds its wallpaper download button before this event.
     document.addEventListener('DOMContentLoaded', () => mount(panel), {once: true});
@@ -151,11 +239,11 @@
   else {
     // EastNav creates the feather menu after the page's theme initializer.
     const observer = new MutationObserver(() => {
-      const palette = document.getElementById('birdPalette');
+      const palette = document.getElementById('birdPalette') || document.getElementById('wishPalette');
       if (!palette) return;
       observer.disconnect();
       mount(palette);
     });
-    observer.observe(document.body, {childList: true});
+    observer.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['id']});
   }
 })();
