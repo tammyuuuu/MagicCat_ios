@@ -43,8 +43,6 @@
   const backupStatus = dialog.querySelector('.offline-backup-status');
   const backupResult = dialog.querySelector('.offline-backup-result');
   const base = new URL('./', document.baseURI);
-  const ART_CACHE = 'magiccat-' + base.pathname + 'art-v1';
-  const HASH_HEADER = 'X-MagicCat-Verified-SHA256';
   const MAX_CONCURRENT = 6;
   const RETRY_LIMIT = 2;
   let groups = null, decks = [], rendering = false, backupBusy = false, hasDownloadActivity = false;
@@ -85,8 +83,15 @@
     if (!registration) registration = await bounded(navigator.serviceWorker.register(new URL('sw.js', base), {updateViaCache: 'none'}), 12000, '离线程序安装超时，请保持联网后重试');
     if (registration.active) return registration.active;
     onWaiting?.();
-    const ready = await navigator.serviceWorker.ready;
-    return navigator.serviceWorker.controller || ready.active || registration.active;
+    const started = Date.now();
+    while (true) {
+      if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+      if (registration.active) return registration.active;
+      const current = await navigator.serviceWorker.getRegistration(base.href).catch(() => null);
+      if (current?.active) return current.active;
+      if (Date.now() - started >= 120000) throw new Error('离线核心仍在安装，请保持联网后重试');
+      await Promise.race([navigator.serviceWorker.ready, delay(1000)]);
+    }
   }
   function checkOrDownload(controller, file, type) {
     return new Promise((resolve, reject) => {
@@ -139,35 +144,13 @@
   async function downloadWithRetry(controller, file) {
     let lastError;
     for (let attempt = 0; attempt <= RETRY_LIMIT; attempt++) {
-      try { return controller ? await checkOrDownload(controller, file, 'CACHE_ART') : await pageCacheDownload(file); }
+      try { return await checkOrDownload(controller, file, 'CACHE_ART'); }
       catch (error) {
         lastError = error;
         if (attempt < RETRY_LIMIT) await delay(300 * (attempt + 1));
       }
     }
     throw lastError;
-  }
-  async function sha256Hex(data) {
-    const buffer = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-  }
-  async function pageCacheDownload(file) {
-    const url = new URL(file.url, base).href;
-    const response = await fetch(url, {cache: 'no-cache'});
-    if (!response.ok) throw new Error('下载失败，请联网后重试');
-    const type = response.headers.get('content-type') || '';
-    let body, data;
-    if (/text\/|javascript|json/.test(type)) {
-      const text = await response.text();
-      body = text;
-      data = new TextEncoder().encode(text.replace(/\r\n/g, '\n'));
-    } else {
-      body = await response.arrayBuffer();
-      data = new Uint8Array(body);
-    }
-    if (await sha256Hex(data) !== file.sha256) throw new Error('图片已更新，请重新打开离线牌库后重试');
-    const cache = await caches.open(ART_CACHE);
-    await cache.put(url, new Response(body, {headers: {'Content-Type': type || 'application/octet-stream', [HASH_HEADER]: file.sha256}}));
   }
   function syncAllButton() {
     if (!decks.length || !allButton) return;
@@ -197,10 +180,12 @@
     floating.hidden = !text;
   }
   async function checkDeck(state) {
+    const checkId = ++state.checkId;
     try {
-      const controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; });
+      const controller = await worker(() => { if (checkId === state.checkId) state.status.textContent = '正在安装离线核心…'; });
+      if (checkId !== state.checkId || state.running) return;
       const ready = await bounded(scanReady(controller, state.group), 8000, '本机缓存检查超时');
-      if (state.running) return;
+      if (checkId !== state.checkId || state.running) return;
       state.verified = ready;
       const total = state.group.files.length;
       state.progress.value = ready.size;
@@ -212,11 +197,16 @@
       syncAllButton();
       updateFloating();
     } catch (error) {
-      if (!state.running && state.button.isConnected) {
+      if (checkId === state.checkId && !state.running && state.button.isConnected) {
         state.button.disabled = false;
         state.status.textContent = '缓存暂时无法核对，可以点击下载 / 补齐重试';
       }
     }
+  }
+  function recheckDeck(state) {
+    if (state.running || state.paused) return;
+    state.status.textContent = '正在核对本机图片，可直接点击下载 / 补齐';
+    void checkDeck(state);
   }
   async function startDeck(state) {
     if (state.running) return;
@@ -228,11 +218,8 @@
     state.button.textContent = '暂停下载';
     navigator.storage?.persist?.().catch(() => {});
     const total = state.group.files.length;
-    let controller = null;
-    try {
-      const pageFallback = !navigator.serviceWorker?.controller && typeof caches !== 'undefined' && typeof crypto !== 'undefined' && crypto.subtle;
-      if (!pageFallback) controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; });
-    }
+    let controller;
+    try { controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; }); }
     catch (error) {
       state.running = false;
       state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';
@@ -301,7 +288,7 @@
       row.append(title, status, progress, button); rows.append(row);
       status.textContent = '正在核对本机图片，可直接点击下载 / 补齐'; button.disabled = false;
       button.dataset.complete = 'false';
-      const state = {group, size, status, progress, button, running: false, paused: false, verified: new Set(), fail: 0};
+      const state = {group, size, status, progress, button, running: false, paused: false, verified: new Set(), fail: 0, checkId: 0};
       button.onclick = () => toggleDeck(state);
       decks.push(state);
       checks.push(() => checkDeck(state));
@@ -369,7 +356,11 @@
       if (hasDownloadActivity && decks.length && decks.every(state => !state.running && !state.paused)) hasDownloadActivity = false;
       updateFloating();
     }
-    if (rendering || decks.length) return;
+    if (rendering) return;
+    if (decks.length) {
+      for (const state of decks) recheckDeck(state);
+      return;
+    }
     rendering = true;
     rows.textContent = '正在检查…';
     try { await render(); } catch (error) {
