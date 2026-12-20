@@ -146,7 +146,7 @@
   async function downloadWithRetry(controller, file) {
     let lastError;
     for (let attempt = 0; attempt <= RETRY_LIMIT; attempt++) {
-      try { return controller ? await checkOrDownload(controller, file, 'CACHE_ART') : await pageCacheDownload(file); }
+      try { return await checkOrDownload(controller, file, 'CACHE_ART'); }
       catch (error) {
         lastError = error;
         if (attempt < RETRY_LIMIT) await delay(300 * (attempt + 1));
@@ -158,23 +158,13 @@
     const buffer = await crypto.subtle.digest('SHA-256', data);
     return [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('');
   }
-  async function pageCacheDownload(file) {
-    const url = new URL(file.url, base).href;
-    const response = await fetch(url, {cache: 'no-cache'});
-    if (!response.ok) throw new Error('下载失败，请联网后重试');
+  // Same normalization as sw.js digest(): a header alone never proves the bytes.
+  async function responseDigest(response) {
     const type = response.headers.get('content-type') || '';
-    let body, data;
-    if (/text\/|javascript|json/.test(type)) {
-      const text = await response.text();
-      body = text;
-      data = new TextEncoder().encode(text.replace(/\r\n/g, '\n'));
-    } else {
-      body = await response.arrayBuffer();
-      data = new Uint8Array(body);
-    }
-    if (await sha256Hex(data) !== file.sha256) throw new Error('图片已更新，请重新打开离线牌库后重试');
-    const cache = await caches.open(ART_CACHE);
-    await cache.put(url, new Response(body, {headers: {'Content-Type': type || 'application/octet-stream', [HASH_HEADER]: file.sha256}}));
+    const data = /text\/|javascript|json/.test(type)
+      ? new TextEncoder().encode((await response.text()).replace(/\r\n/g, '\n'))
+      : new Uint8Array(await response.arrayBuffer());
+    return sha256Hex(data);
   }
   async function scanLocal(group) {
     const ready = new Set();
@@ -193,7 +183,8 @@
         if (!cachedUrls.has(url)) continue;
         try {
           const response = await cache.match(url);
-          if (response && response.headers.get(HASH_HEADER) === group.files[index].sha256) ready.add(index);
+          if (response && response.headers.get(HASH_HEADER) === group.files[index].sha256 &&
+              await responseDigest(response) === group.files[index].sha256) ready.add(index);
         } catch (_) {}
       }
     }));
@@ -248,18 +239,23 @@
     try {
       const local = await scanLocal(state.group);
       if (checkId !== state.checkId || state.running) return;
+      // Local bytes are only a hint; a worker must confirm they are servable offline.
       applyReady(state, local);
-      if (local.size === state.group.files.length) return;
       let controller = navigator.serviceWorker?.controller || null;
       if (!controller) {
         try { controller = (await navigator.serviceWorker.getRegistration(base.href))?.active || null; } catch (_) {}
       }
-      if (!controller) return;
+      if (!controller) {
+        // With no worker nothing can be served offline; cache bytes alone are not 已下载.
+        if (checkId === state.checkId && !state.running) applyReady(state, new Set());
+        return;
+      }
       if (checkId !== state.checkId || state.running) return;
       await scanRemote(state, controller, checkId);
     } catch (error) {
-      if (checkId === state.checkId && !state.running && !state.verified.size && state.button.isConnected) {
-        state.button.disabled = false;
+      if (checkId === state.checkId && !state.running && state.button.isConnected) {
+        // Verification failed or timed out: downgrade, never keep a local full set.
+        applyReady(state, new Set());
         state.status.textContent = '缓存暂时无法核对，可以点击下载 / 补齐重试';
       }
     }
@@ -279,11 +275,8 @@
     state.button.textContent = '暂停下载';
     navigator.storage?.persist?.().catch(() => {});
     const total = state.group.files.length;
-    let controller = null;
-    try {
-      const pageFallback = !navigator.serviceWorker?.controller && typeof caches !== 'undefined' && typeof crypto !== 'undefined' && crypto.subtle;
-      if (!pageFallback) controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; });
-    }
+    let controller;
+    try { controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; }); }
     catch (error) {
       state.running = false;
       state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';

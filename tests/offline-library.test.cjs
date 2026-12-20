@@ -354,13 +354,14 @@ test('without a controller the local Cache API result shows immediately without 
   assert.equal(state.checkBatches || 0, 0);
 });
 
-test('download uses the page Cache API fallback without waiting for a controller', async () => {
+test('download goes through the worker; there is no page Cache API fallback', async () => {
   const manifest = [groupOf('a', '测试甲', 4)];
   const {controller, state} = makeController();
+  const registration = {active: controller};
   const serviceWorker = {
     controller: null,
-    getRegistration: async () => null,
-    register: async () => ({active: null}),
+    getRegistration: async () => registration,
+    register: async () => registration,
     ready: new Promise(() => {})
   };
   const env = boot(manifest, null, serviceWorker);
@@ -370,16 +371,12 @@ test('download uses the page Cache API fallback without waiting for a controller
   buttonOf(row).click();
   await waitFor(() => buttonOf(row).textContent === '已下载', 3000);
   assert.equal(progressOf(row).value, 4);
-  assert.equal(state.attempts.size, 0, 'the service worker message channel was not needed');
-  const cache = await env.context.caches.open('magiccat-/tarot/art-v1');
-  const file = manifest[0].files[0];
-  const stored = await cache.match(new URL(file.url, 'https://example.test/tarot/reading_ios.html').href);
-  assert.equal(stored.headers.get('X-MagicCat-Verified-SHA256'), file.sha256);
-  assert.deepEqual([...new Uint8Array(await stored.arrayBuffer())], [...file.data]);
-  assert.ok(env.fetchLog.some(entry => entry.cache === 'no-cache'));
+  assert.equal(state.attempts.size, 4, 'every image is cached through the worker message channel');
+  assert.ok(!env.fetchLog.some(entry => entry.cache === 'no-cache' && /\.webp/.test(entry.url)),
+    'no page-level image download fallback');
 });
 
-test('already downloaded art is shown as 已下载 without waiting for a controller', async () => {
+test('cached bytes without a worker are not claimed as 已下载', async () => {
   const manifest = [groupOf('a', '测试甲', 3)];
   const serviceWorker = {
     controller: null,
@@ -395,9 +392,9 @@ test('already downloaded art is shown as 已下载 without waiting for a control
   }
   await env.entry.onclick();
   const row = env.rows.children[0];
-  await waitFor(() => /已完成 3\/3/.test(statusOf(row).textContent));
-  assert.equal(buttonOf(row).textContent, '已下载');
-  assert.equal(progressOf(row).value, 3);
+  await waitFor(() => /已完成 0\/3/.test(statusOf(row).textContent));
+  assert.equal(buttonOf(row).textContent, '下载 / 补齐');
+  assert.equal(progressOf(row).value, 0);
   assert.equal(statusOf(row).textContent.includes('正在安装'), false);
 });
 
