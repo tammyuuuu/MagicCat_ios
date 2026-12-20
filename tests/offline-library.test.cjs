@@ -504,3 +504,43 @@ test('active worker ignores a stale install error and the recheck button re-enab
   await waitFor(() => buttonOf(env.rows.children[0]).textContent === '已下载', 3000);
   assert.equal(state.attempts.size, 2, 'download proceeds through the active worker after recheck');
 });
+
+test('active worker with a slow install still allows download and shows 核心安装中（可先下载）', async () => {
+  const manifest = [groupOf('a', '测试甲', 2)];
+  const {controller, state} = makeController();
+  const registration = {active: controller, installing: {state: 'installing'}};
+  const serviceWorker = {
+    controller: null,
+    getRegistration: async () => registration,
+    register: async () => registration,
+    ready: new Promise(() => {})
+  };
+  const env = boot(manifest, null, serviceWorker);
+  await env.entry.onclick();
+  const gate = env.dialog.querySelector('.offline-core-gate');
+  const reason = env.dialog.querySelector('.offline-core-reason');
+  await waitFor(() => gate.hidden === false && /核心安装中（可先下载）/.test(reason.textContent));
+  assert.equal(buttonOf(env.rows.children[0]).disabled, false, 'download stays enabled during install');
+  assert.equal(env.dialog.querySelector('.offline-download-all').disabled, false);
+  buttonOf(env.rows.children[0]).click();
+  await waitFor(() => buttonOf(env.rows.children[0]).textContent === '已下载', 3000);
+  assert.equal(state.attempts.size, 2, 'download proceeds through active without waiting for install');
+});
+
+test('only installing with no active disables download and explains 核心首次安装中', async () => {
+  const manifest = [groupOf('a', '测试甲', 2)];
+  const registration = {active: null, installing: {state: 'installing'}};
+  const serviceWorker = {
+    controller: null,
+    getRegistration: async () => registration,
+    register: async () => registration,
+    ready: new Promise(() => {})
+  };
+  const env = boot(manifest, null, serviceWorker);
+  await env.entry.onclick();
+  const gate = env.dialog.querySelector('.offline-core-gate');
+  const reason = env.dialog.querySelector('.offline-core-reason');
+  await waitFor(() => gate.hidden === false && /核心首次安装中/.test(reason.textContent) && buttonOf(env.rows.children[0]).disabled === true);
+  assert.match(reason.textContent, /无 active 不可下载/);
+  assert.equal(env.dialog.querySelector('.offline-download-all').disabled, true);
+});

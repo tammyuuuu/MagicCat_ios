@@ -80,20 +80,26 @@
     let timer;
     return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
   }
-  // Non-blocking probe: never waits for an install to finish. The 15s bound is
-  // only a fallback for a hung getRegistration; installing reports immediately.
+  // "ready" means an active worker can receive CACHE_ART; "installing" is
+  // informational only and never blocks a ready download.
   async function coreState() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return {ready: false, reason: '请通过 HTTPS 网站打开离线牌库'};
-    if (navigator.serviceWorker.controller) return {ready: true, controller: navigator.serviceWorker.controller};
+    const controller = navigator.serviceWorker.controller;
     let registration = null;
     try {
       if (typeof navigator.serviceWorker.getRegistration === 'function')
         registration = await bounded(navigator.serviceWorker.getRegistration(base.href), 15000, '离线程序检查超时，请稍后重新检查');
-    } catch (error) { return {ready: false, reason: error.message}; }
-    // An active worker (even before it controls this page) can serve cached images.
-    if (registration?.active) return {ready: true, controller: registration.active};
-    // Installing is reported at once; no timeout is imposed on this state.
-    if (registration?.installing) return {ready: false, reason: '离线核心安装中，请稍后点击「重新检查核心」'};
+    } catch (error) {
+      // A live controller can still download even if the probe failed.
+      if (controller) return {ready: true, controller, installing: false};
+      return {ready: false, reason: error.message};
+    }
+    const active = controller || registration?.active || null;
+    const installing = Boolean(registration?.installing);
+    // An active worker (even before it controls this page) can receive CACHE_ART.
+    if (active) return {ready: true, controller: active, installing};
+    // No active: installing is reported at once, with no implicit wait.
+    if (installing) return {ready: false, installing: true, reason: '核心首次安装中，无 active 不可下载'};
     // Error key counts only if no active/controller took over (a later install clears it).
     try {
       const failed = await caches.match(INSTALL_ERROR_KEY);
@@ -103,18 +109,22 @@
       }
     } catch (_) {}
     if (registration?.waiting) return {ready: false, reason: '离线核心等待更新，请在页面点击「新版已就绪 · 更新页面」'};
-    return {ready: false, reason: '离线核心尚未就绪，请检查网络后重新检查'};
+    return {ready: false, reason: '无 active 不可下载，请检查网络后重新检查'};
   }
-  async function refreshCoreGate() {
-    const state = await coreState();
+  function setCoreGate(state) {
     coreInfo = state;
-    coreReason.textContent = state.ready ? '' : state.reason;
-    coreGate.hidden = state.ready;
+    const info = state.ready && state.installing ? '核心安装中（可先下载）' : '';
+    coreReason.textContent = state.ready ? info : state.reason;
+    coreGate.hidden = state.ready && !state.installing;
     // Gate download buttons, but never touch per-row status text.
     for (const deck of decks) {
       if (!deck.running) deck.button.disabled = deck.verified.size === deck.group.files.length || state.ready === false;
     }
     syncAllButton();
+  }
+  async function refreshCoreGate() {
+    const state = await coreState();
+    setCoreGate(state);
     return state;
   }
   function checkOrDownload(controller, file, type) {
@@ -301,14 +311,12 @@
     if (!core.ready) {
       // Not ready: stop immediately, surface the reason, never block on an install.
       state.running = false;
-      coreInfo = core;
-      coreReason.textContent = core.reason;
-      coreGate.hidden = false;
+      setCoreGate(core);
       state.button.disabled = true;
-      syncAllButton();
       updateFloating();
       return;
     }
+    setCoreGate(core);
     const controller = core.controller;
     await Promise.all(state.group.files.map((file, index) => withSlot(async () => {
       if (state.paused || state.verified.has(index)) return;
