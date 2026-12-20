@@ -86,7 +86,7 @@ const key='magiccat:last-visit'
     await click('#wishThemeToggle')
     assert.equal(await page.locator('#wishPalette .beast-badge').count(),4)
     assert.equal((await page.locator('#wishPalette .magic-archive-title').innerText()).trim(),'魔法设置')
-    assert.deepEqual(await page.locator('#wishPalette .magic-archive button').allInnerTexts(),['导出档案','导入档案'])
+    assert.deepEqual(await page.locator('#wishPalette .magic-archive button').allInnerTexts(),['导出完整备份','从备份恢复'])
     await click('#wishThemeToggle')
     await page.goto(base+'lingjing_ios.html')
     await page.locator('form').waitFor()

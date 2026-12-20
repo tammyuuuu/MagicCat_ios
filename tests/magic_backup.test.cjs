@@ -151,3 +151,11 @@ test('restorePackage rejects a backup whose image data does not match its sha256
   const cache = await env.caches.open('magiccat-/tarot/art-v1');
   assert.equal(await cache.match(new URL(file.url, 'https://example.test/tarot/reading_ios.html').href), undefined);
 });
+
+test('magic settings keeps only the full backup section and no legacy archive buttons', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'magic_archive_panel.js'), 'utf8');
+  assert.ok(!source.includes('导出档案'));
+  assert.ok(!source.includes('导入档案'));
+  assert.ok(!source.includes("'魔法档案'"));
+  assert.ok(source.includes('导出完整备份') && source.includes('从备份恢复'));
+});

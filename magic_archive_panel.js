@@ -19,32 +19,19 @@
     panel.setAttribute('aria-label', '魔法设置');
     document.querySelector('#themeToggle, #birdThemeToggle, #wishThemeToggle')?.setAttribute('aria-label', '魔法设置');
 
-    const section = create('section', '', 'magic-archive');
-    section.setAttribute('aria-labelledby', 'magicArchiveTitle');
-    const heading = create('h3', '魔法档案');
-    heading.id = 'magicArchiveTitle';
+    const section = create('section', '', 'magic-archive magic-archive-full');
+    const heading = create('h3', '完整备份');
+    const exportFull = button('导出完整备份', exportFullBackup);
     const picker = create('input');
     picker.type = 'file';
-    picker.accept = '.json,application/json';
+    picker.accept = '.zip';
     picker.hidden = true;
-    const save = button('导出档案', exportArchive);
-    const load = button('导入档案', () => { picker.value = ''; picker.click(); });
-    section.append(heading, save, load, picker);
-    const anchor = panel.querySelector(':scope > a');
-    if (anchor) panel.insertBefore(section, anchor); else panel.append(section);
-
-    const fullSection = create('section', '', 'magic-archive magic-archive-full');
-    const fullHeading = create('h3', '完整备份');
-    const exportFull = button('导出完整备份', exportFullBackup);
-    const fullPicker = create('input');
-    fullPicker.type = 'file';
-    fullPicker.accept = '.zip';
-    fullPicker.hidden = true;
-    const restoreFull = button('从备份恢复', () => { fullPicker.value = ''; fullPicker.click(); });
+    const restoreFull = button('从备份恢复', () => { picker.value = ''; picker.click(); });
     const fullStatus = create('p', '', 'magic-archive-status');
     fullStatus.setAttribute('aria-live', 'polite');
-    fullSection.append(fullHeading, exportFull, restoreFull, fullPicker, fullStatus);
-    if (anchor) panel.insertBefore(fullSection, anchor); else panel.append(fullSection);
+    section.append(heading, exportFull, restoreFull, picker, fullStatus);
+    const anchor = panel.querySelector(':scope > a');
+    if (anchor) panel.insertBefore(section, anchor); else panel.append(section);
 
     const review = create('dialog', '', 'magic-review');
     review.setAttribute('aria-labelledby', 'magicReviewTitle');
@@ -75,7 +62,7 @@
       if (!review.open) review.showModal();
     }
     function fail(error) {
-      show('档案操作失败', error.name === 'QuotaExceededError' ?
+      show('操作失败', error.name === 'QuotaExceededError' ?
         '本机存储空间不足，已停止导入。请腾出空间后重试。' :
         error.message || '请检查文件与本机存储后重试。');
     }
@@ -86,76 +73,6 @@
       try { await work(); } catch (error) { fail(error); }
       finally { busy = false; close.disabled = false; }
     }
-    function fileActions(archive, backup = false) {
-      const name = '魔法档案-v1-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.json';
-      const file = new File([JSON.stringify(archive)], name, {type: 'application/json'});
-      if (file.size > MagicArchive.sizeLimit) throw new Error('档案超过当前应用可导入的大小。');
-      const download = button(backup ? '备份本机档案' : '保存到文件', () => {
-        const url = URL.createObjectURL(file);
-        const anchor = create('a');
-        anchor.href = url;
-        anchor.download = file.name;
-        document.body.append(anchor);
-        anchor.click();
-        anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        if (!backup) review.close();
-      });
-      let share = false;
-      try { share = navigator.canShare?.({files: [file]}); } catch {}
-      if (!share) return [download];
-      return [
-        button(backup ? '分享本机备份' : '分享或保存到「文件」', () => task(async () => {
-          try { await navigator.share({files: [file]}); }
-          catch (error) { if (error.name !== 'AbortError') download.focus(); }
-        })),
-        download
-      ];
-    }
-    function summary(archive) {
-      return {...MagicArchiveData.summarize(archive.local),
-        '白虎灵境': archive.player ? `${archive.player.natal.length} 份本命 · ${Object.keys(archive.player.collection).length} 种灵根` : '未包含'};
-    }
-    function exportArchive() {
-      return task(async () => {
-        const archive = await MagicArchive.backup();
-        show('导出魔法档案', '明文档案含个人记录、四柱和设置。请将 JSON 文件保存到「文件」或自己的备份位置。',
-          Object.entries(summary(archive)), fileActions(archive));
-      });
-    }
-    picker.addEventListener('change', () => task(async () => {
-      const file = picker.files?.[0];
-      if (!file) return;
-      if (file.size > MagicArchive.sizeLimit) throw new Error('档案文件过大。');
-      const incoming = await MagicFile.decode(await file.text());
-      const current = await MagicArchive.backup();
-      const apply = (mode, prompt) => () => task(async () => {
-        if (!confirm(prompt)) return;
-        const changed = await MagicArchive.restore(incoming, mode, current);
-        if (!changed) {
-          show('导入完成', '档案与本机数据一致。');
-          return;
-        }
-        // The navigation query normally saves its aspect on load. Let the restored preference lead.
-        if (panel.id === 'birdPalette' || panel.id === 'wishPalette') {
-          const url = new URL(location.href);
-          url.searchParams.delete('aspect');
-          url.searchParams.delete('legacy');
-          history.replaceState(history.state, '', url);
-        }
-        location.reload();
-      });
-      const before = summary(current);
-      const rows = [['数据范围', '文件', '本机'], ...Object.entries(summary(incoming)).map(([label, count]) =>
-        [label, count, before[label]])];
-      show('预览导入档案', '合并会加入缺少的记录，同一条记录和设置优先保留本机版本。完整恢复会替换档案所覆盖的本机数据。',
-        rows, [
-          button('合并导入', apply('merge', '确认合并档案并重新载入此页面？')),
-          ...(incoming.player ? [button('完整恢复', apply('replace', '完整恢复会覆盖档案包含的类别，移除其中未收录的本机记录。确认继续？'))] : []),
-          ...fileActions(current, true)
-        ]);
-    }));
-
     function fullSaveActions(file) {
       const download = button('保存到文件', () => {
         const url = URL.createObjectURL(file);
@@ -200,8 +117,8 @@
         restoreFull.disabled = false;
       }
     }
-    fullPicker.addEventListener('change', async () => {
-      const file = fullPicker.files?.[0];
+    picker.addEventListener('change', async () => {
+      const file = picker.files?.[0];
       if (!file || busy) return;
       busy = true;
       exportFull.disabled = true;
@@ -226,7 +143,7 @@
         busy = false;
         exportFull.disabled = false;
         restoreFull.disabled = false;
-        fullPicker.value = '';
+        picker.value = '';
       }
     });
   }

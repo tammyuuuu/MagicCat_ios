@@ -68,6 +68,7 @@
 .magic-archive-actions:empty { display: none; }
 .magic-archive-status { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
 .magic-archive-status:empty { display: none; }
+.magic-archive-full { grid-template-columns: minmax(0,1fr) repeat(2, minmax(0,1fr)); }
 section#themeSheet > .magic-archive button, :is(#birdPalette,#wishPalette) > .magic-archive button {
   width: 100%;
   height: 44px;
