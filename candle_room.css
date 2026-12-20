@@ -15,15 +15,18 @@ body[data-theme="dopamine"] :is(.world-switch--west,#themeToggle,.top-nav .ui-na
   filter:drop-shadow(0 2px 1px #83466138);
 }
 body[data-theme="dopamine"] .world-switch--west {
-  --cw-badge:url("图片/雾糖奇遇/nav-bird.webp");
-  width:46px;height:50px;
+  --cw-badge:none;
+  --ws-ink:#b66788; --ws-ink-hi:#df72a5;
+  --ws-border:rgba(229,152,184,.62); --ws-border-hi:rgba(233,120,168,.92);
+  --ws-halo:rgba(229,152,184,.2); --ws-glow:rgba(229,152,184,.42);
+  width:46px!important;height:50px!important;
 }
-body[data-theme="dopamine"] .world-switch--west .ws-bird-seal {
-  display:none;
+body[data-theme="dopamine"] .world-switch--west > .ws-tip {
+  display:none!important;
 }
 body[data-theme="dopamine"] #themeToggle {
   --cw-badge:url("图片/雾糖奇遇/nav-paw.webp");
-  top:calc(8px + env(safe-area-inset-top));width:47px;height:53px;
+  top:calc(8px + env(safe-area-inset-top))!important;width:47px!important;height:53px!important;
 }
 body[data-theme="dopamine"] #themeToggle::before,
 body[data-theme="dopamine"] #themeToggle::after,

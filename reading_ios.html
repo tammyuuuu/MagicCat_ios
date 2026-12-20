@@ -2388,10 +2388,17 @@ body[data-theme="noir"] #themeToggle:is([aria-expanded="true"], :focus-visible, 
 }
 body #themeToggle:active { transform: translateX(-50%) scale(.95); }
 body #themeToggle:focus-visible { outline: 2px solid var(--paw-rim); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) {
-  body #themeToggle { transition: none; }
-  body #themeToggle::before { animation: none; }
-}
+    @media (prefers-reduced-motion: reduce) {
+      body #themeToggle { transition: none; }
+      body #themeToggle::before { animation: none; }
+    }
+    /* 黑猫占卜桌：猫爪与左侧坐猫徽章等大，取消按压/悬停的左滑与缩放动画。 */
+    html body[data-world] #themeToggle { width: 46px; height: 46px; }
+    html body[data-world] #themeToggle:active,
+    html body[data-world] #themeToggle:hover { transform: none !important; }
+    body #themeToggle, body[data-theme] #themeToggle { transition: none !important; }
+    body #themeToggle::before,
+    body #themeToggle::after { display: none !important; animation: none !important; }
     /* 小小奇遇：牌面与解读共用原图 1024 × 1365 的尺寸。 */
     body #cardZoom .zoom-card.lenormand-zoom {
       --tarot-reading-bg: #f9e6ec;

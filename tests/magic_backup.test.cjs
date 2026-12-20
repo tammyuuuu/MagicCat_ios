@@ -159,3 +159,8 @@ test('magic settings keeps only the full backup section and no legacy archive bu
   assert.ok(!source.includes("'魔法档案'"));
   assert.ok(source.includes('导出完整备份') && source.includes('从备份恢复'));
 });
+
+test('manifest (显化之境) magic settings skips the full backup block', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'magic_archive_panel.js'), 'utf8');
+  assert.ok(source.includes("if (panel.matches('dialog#themeSheet')) return;"));
+});

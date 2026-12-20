@@ -19,6 +19,9 @@
     panel.setAttribute('aria-label', '魔法设置');
     document.querySelector('#themeToggle, #birdThemeToggle, #wishThemeToggle')?.setAttribute('aria-label', '魔法设置');
 
+    // 显化之境的魔法设置只保留配色入口，不显示「完整备份」。
+    if (panel.matches('dialog#themeSheet')) return;
+
     const section = create('section', '', 'magic-archive magic-archive-full');
     const heading = create('h3', '完整备份');
     const exportFull = button('导出完整备份', exportFullBackup);

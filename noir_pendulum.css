@@ -26,7 +26,7 @@ body[data-theme="noir"] :is(.world-switch--west,#themeToggle) {
   background: var(--np-icon) center / cover no-repeat !important;
 }
 body[data-theme="noir"] .world-switch--west {
-  --np-icon:url("图片/霜白墨羽/bird.webp");
+  --np-icon:none;
   --ws-accent:#202020;
   left:var(--np-side);
 }
@@ -35,7 +35,7 @@ body[data-theme="noir"] #themeToggle {
   right:var(--np-side);
   left:auto;
 }
-body[data-theme="noir"] :is(.world-switch--west,#themeToggle) svg,
+body[data-theme="noir"] #themeToggle svg,
 body[data-theme="noir"] #themeToggle::before,
 body[data-theme="noir"] #themeToggle::after {display:none}
 body[data-theme="noir"] .top-nav {
