@@ -4,7 +4,7 @@
   --gold:#6f5a2e;--gold-hi:#7e6638;--bronze:#b99b5d;--line:#c6a86a66;--bg1:#fffdf4;--ink:#4e4230;--cut:#edf5e6;
   --lp-paper:#fef7e9;--lp-paper-hi:#fffdf6;--lp-gold:#c9a45c;--lp-gold-deep:#a47f52;--lp-jade:#2f6e61;
   --lp-muted:#8b795d;--lp-aura:#bfe6c9;
-  --top:calc(56px + env(safe-area-inset-top));--foot:calc(10px + env(safe-area-inset-bottom));
+  --top:calc(64px + env(safe-area-inset-top));--foot:calc(10px + env(safe-area-inset-bottom));
 }
 html{background:var(--lp-paper)}
 body.lingpu{
@@ -23,8 +23,14 @@ h1,h2,p{margin:0}
 img{display:block}
 
 #lingpuScene{width:min(100%,460px);margin:auto;padding:var(--top) 0 var(--foot);outline:none}
-.lp-home{display:flex;flex-direction:column;align-items:center;min-height:calc(100dvh - var(--top) - var(--foot));text-align:center}
+.lp-home{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100dvh - var(--top) - var(--foot));text-align:center}
 .lp-hero{width:100%;height:auto;flex:none;pointer-events:none;user-select:none;margin-top:-4px}
+.lp-hero{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 38px),transparent 100%),linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 38px),transparent 100%),linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);
+  mask-composite:intersect;
+}
 
 .lp-name{
   position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;
