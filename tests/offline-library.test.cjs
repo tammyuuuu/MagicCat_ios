@@ -86,7 +86,9 @@ function groupOf(id, name, count) {
   const files = Array.from({length: count}, (_, i) => {
     const url = `图片/${name}/${i}.webp`;
     const data = Buffer.from(`fixture:${name}:${i}`);
-    return {url, bytes: data.length, sha256: sha(data)};
+    const file = {url, bytes: data.length, sha256: sha(data)};
+    Object.defineProperty(file, 'data', {value: data});
+    return file;
   });
   return {id, name, files, bytes: files.reduce((sum, file) => sum + file.bytes, 0)};
 }
@@ -130,7 +132,8 @@ function makeController() {
   return {controller, state};
 }
 
-function boot(manifest, controller) {
+function boot(manifest, controller, serviceWorker = {}) {
+  const fetchLog = [];
   const doc = {
     baseURI: 'https://example.test/tarot/reading_ios.html',
     body: new FakeElement('body'),
@@ -150,7 +153,7 @@ function boot(manifest, controller) {
   const context = {
     document: doc,
     window: {isSecureContext: true},
-    navigator: {serviceWorker: {controller}, storage: {persist: async () => true}, canShare: undefined, share: async () => {}},
+    navigator: {serviceWorker: {...serviceWorker, controller}, storage: {persist: async () => true}, canShare: undefined, share: async () => {}},
     MessageChannel: class {
       constructor() {
         const self = this;
@@ -158,8 +161,11 @@ function boot(manifest, controller) {
         this.port2 = {postMessage(data) { if (self.port1.onmessage) self.port1.onmessage({data}); }};
       }
     },
-    URL, setTimeout: scaledTimeout, clearTimeout, fetch: async url => {
+    URL, setTimeout: scaledTimeout, clearTimeout, fetch: async (url, options = {}) => {
+      fetchLog.push({url: String(url), cache: options.cache || ''});
       if (String(url).includes('offline-library.json')) return new Response(JSON.stringify(manifest), {status: 200, headers: {'Content-Type': 'application/json'}});
+      const file = manifest.flatMap(group => group.files).find(item => new URL(item.url, doc.baseURI).href === String(url));
+      if (file?.data) return new Response(file.data, {status: 200, headers: {'Content-Type': 'application/octet-stream', 'X-Test-Cache': options.cache || ''}});
       throw new Error('unexpected fetch ' + url);
     },
     caches, crypto: crypto.webcrypto, TextEncoder, TextDecoder, Response, Headers, Blob
@@ -170,7 +176,7 @@ function boot(manifest, controller) {
   const dialog = doc.body.children.find(node => node.tagName === 'DIALOG');
   const floating = doc.body.children.find(node => node.className.split(/\s+/).includes('offline-floating'));
   const rows = dialog.querySelector('.offline-decks');
-  return {context, doc, dialog, rows, entry, floating};
+  return {context, doc, dialog, rows, entry, floating, fetchLog};
 }
 
 async function waitFor(check, timeout = 3000) {
@@ -335,4 +341,57 @@ test('Escape and 收起并继续 only collapse; close button aria-label says dow
   assert.equal(floating.hidden, false);
   await waitFor(() => buttonOf(row).textContent === '已下载', 5000);
   assert.equal(floating.textContent, '下载完成');
+});
+
+test('worker wait shows 正在安装离线核心… and continues automatically after ready', async () => {
+  const manifest = [groupOf('a', '测试甲', 4)];
+  const {controller, state} = makeController();
+  let resolveReady;
+  const ready = new Promise(resolve => { resolveReady = resolve; });
+  let registerCalls = 0;
+  const registration = {active: null};
+  const serviceWorker = {
+    controller: null,
+    getRegistration: async () => null,
+    register: async () => { registerCalls++; return registration; },
+    ready
+  };
+  const {entry, rows, context} = boot(manifest, null, serviceWorker);
+  await entry.onclick();
+  const row = rows.children[0];
+  await waitFor(() => rows.children.length === 1 && statusOf(row).textContent === '正在安装离线核心…');
+  assert.ok(registerCalls > 0);
+  await new Promise(resolve => setTimeout(resolve, 400));
+  assert.equal(statusOf(row).textContent, '正在安装离线核心…', 'still waiting instead of timing out');
+  assert.equal(state.checkBatches || 0, 0);
+  registration.active = controller;
+  resolveReady(registration);
+  await waitFor(() => /已完成 0\/4/.test(statusOf(row).textContent));
+  assert.ok(state.checkBatches > 0, 'the readiness scan continued after ready');
+  assert.ok(context);
+});
+
+test('download uses the page Cache API fallback without waiting for a controller', async () => {
+  const manifest = [groupOf('a', '测试甲', 4)];
+  const {controller, state} = makeController();
+  const serviceWorker = {
+    controller: null,
+    getRegistration: async () => null,
+    register: async () => ({active: null}),
+    ready: new Promise(() => {})
+  };
+  const env = boot(manifest, null, serviceWorker);
+  await env.entry.onclick();
+  await waitFor(() => env.rows.children.length === 1);
+  const row = env.rows.children[0];
+  buttonOf(row).click();
+  await waitFor(() => buttonOf(row).textContent === '已下载', 3000);
+  assert.equal(progressOf(row).value, 4);
+  assert.equal(state.attempts.size, 0, 'the service worker message channel was not needed');
+  const cache = await env.context.caches.open('magiccat-/tarot/art-v1');
+  const file = manifest[0].files[0];
+  const stored = await cache.match(new URL(file.url, 'https://example.test/tarot/reading_ios.html').href);
+  assert.equal(stored.headers.get('X-MagicCat-Verified-SHA256'), file.sha256);
+  assert.deepEqual([...new Uint8Array(await stored.arrayBuffer())], [...file.data]);
+  assert.ok(env.fetchLog.some(entry => entry.cache === 'no-cache'));
 });

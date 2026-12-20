@@ -76,7 +76,7 @@
     let timer;
     return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
   }
-  async function worker() {
+  async function worker(onWaiting) {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) throw new Error('请通过 HTTPS 网站打开离线牌库');
     // A waiting update must not block an already working offline library.
     if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
@@ -84,8 +84,9 @@
     if (registration?.active) return registration.active;
     if (!registration) registration = await bounded(navigator.serviceWorker.register(new URL('sw.js', base), {updateViaCache: 'none'}), 12000, '离线程序安装超时，请保持联网后重试');
     if (registration.active) return registration.active;
-    registration = await bounded(navigator.serviceWorker.ready, 15000, '离线程序尚未准备好，请稍后重试；无需重新添加主屏幕');
-    return navigator.serviceWorker.controller || registration.active;
+    onWaiting?.();
+    const ready = await navigator.serviceWorker.ready;
+    return navigator.serviceWorker.controller || ready.active || registration.active;
   }
   function checkOrDownload(controller, file, type) {
     return new Promise((resolve, reject) => {
@@ -138,13 +139,35 @@
   async function downloadWithRetry(controller, file) {
     let lastError;
     for (let attempt = 0; attempt <= RETRY_LIMIT; attempt++) {
-      try { return await checkOrDownload(controller, file, 'CACHE_ART'); }
+      try { return controller ? await checkOrDownload(controller, file, 'CACHE_ART') : await pageCacheDownload(file); }
       catch (error) {
         lastError = error;
         if (attempt < RETRY_LIMIT) await delay(300 * (attempt + 1));
       }
     }
     throw lastError;
+  }
+  async function sha256Hex(data) {
+    const buffer = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  async function pageCacheDownload(file) {
+    const url = new URL(file.url, base).href;
+    const response = await fetch(url, {cache: 'no-cache'});
+    if (!response.ok) throw new Error('下载失败，请联网后重试');
+    const type = response.headers.get('content-type') || '';
+    let body, data;
+    if (/text\/|javascript|json/.test(type)) {
+      const text = await response.text();
+      body = text;
+      data = new TextEncoder().encode(text.replace(/\r\n/g, '\n'));
+    } else {
+      body = await response.arrayBuffer();
+      data = new Uint8Array(body);
+    }
+    if (await sha256Hex(data) !== file.sha256) throw new Error('图片已更新，请重新打开离线牌库后重试');
+    const cache = await caches.open(ART_CACHE);
+    await cache.put(url, new Response(body, {headers: {'Content-Type': type || 'application/octet-stream', [HASH_HEADER]: file.sha256}}));
   }
   function syncAllButton() {
     if (!decks.length || !allButton) return;
@@ -175,7 +198,7 @@
   }
   async function checkDeck(state) {
     try {
-      const controller = await worker();
+      const controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; });
       const ready = await bounded(scanReady(controller, state.group), 8000, '本机缓存检查超时');
       if (state.running) return;
       state.verified = ready;
@@ -205,8 +228,11 @@
     state.button.textContent = '暂停下载';
     navigator.storage?.persist?.().catch(() => {});
     const total = state.group.files.length;
-    let controller;
-    try { controller = await worker(); }
+    let controller = null;
+    try {
+      const pageFallback = !navigator.serviceWorker?.controller && typeof caches !== 'undefined' && typeof crypto !== 'undefined' && crypto.subtle;
+      if (!pageFallback) controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; });
+    }
     catch (error) {
       state.running = false;
       state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';

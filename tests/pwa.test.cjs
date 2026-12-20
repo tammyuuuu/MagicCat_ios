@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 function setup() {
-  const events = {}, stores = new Map(), requests = [];
+  const events = {}, stores = new Map(), requests = [], fetches = [];
+  let activeFetches = 0, maxActiveFetches = 0;
   let online = true, revision = 'first', unavailable = false;
   const self = { location: { href: 'https://example.test/tarot/sw.js' },
     clients: { claim: async () => {}, matchAll: async () => [] }, addEventListener(type, fn) { events[type] = fn; } };
@@ -25,13 +26,21 @@ function setup() {
     self, caches, URL, Request, Response, Headers, TextEncoder, Uint8Array, setTimeout, clearTimeout,
     AbortController, crypto: require('node:crypto').webcrypto,
     importScripts() { self.PWA_ART = { '图片/card.png': 'optimized/card.webp?v=one' }; },
-    async fetch(url) {
+    async fetch(url, options = {}) {
       requests.push(String(url));
-      if (!online) throw new Error('offline');
-      if (unavailable) return new Response('unavailable', {status:503});
-      const file = decodeURIComponent(new URL(String(url)).pathname.replace('/tarot/', ''));
-      if (fs.existsSync(file) && fs.statSync(file).isFile()) return new Response(fs.readFileSync(file), {headers: {'Content-Type': /\.(html|js|css|json)$/.test(file) ? 'text/plain' : 'application/octet-stream'}});
-      return new Response(revision);
+      fetches.push({url: String(url), cache: options.cache || ''});
+      activeFetches++;
+      maxActiveFetches = Math.max(maxActiveFetches, activeFetches);
+      try {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        if (!online) throw new Error('offline');
+        if (unavailable) return new Response('unavailable', {status:503});
+        const file = decodeURIComponent(new URL(String(url)).pathname.replace('/tarot/', ''));
+        if (fs.existsSync(file) && fs.statSync(file).isFile()) return new Response(fs.readFileSync(file), {headers: {'Content-Type': /\.(html|js|css|json)$/.test(file) ? 'text/plain' : 'application/octet-stream'}});
+        return new Response(revision);
+      } finally {
+        activeFetches--;
+      }
     }
   });
   async function lifecycle(type) {
@@ -47,7 +56,9 @@ function setup() {
     await Promise.all(waits);
     return result;
   }
-  return { lifecycle, request, requests, stores, offline() { online = false; },
+  return { lifecycle, request, requests, fetches, stores, open(name) { return caches.open(name); },
+    get maxActiveFetches() { return maxActiveFetches; },
+    offline() { online = false; },
     update() { revision = 'second'; }, unavailable() { unavailable = true; },
     async pack(url, sha256, type = 'CACHE_ART') {
       const waits = []; let reply;
@@ -169,4 +180,39 @@ test('offline inventory matches current image hashes and includes every deck', (
       assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),file.sha256);
     }
   }
+});
+test('install reuses unchanged files from the previous core cache and only fetches changed ones', async () => {
+  const app = setup();
+  const source = fs.readFileSync('sw.js', 'utf8');
+  const tag = source.match(/const RELEASE_TAG = '([^']+)'/)[1];
+  const hashes = JSON.parse(source.match(/const RELEASE_HASHES = (.*);/)[1]);
+  const base = 'https://example.test/tarot/';
+  const previousName = 'magiccat-/tarot/core-previous';
+  const previous = await app.open(previousName);
+  const oldHashes = {};
+  for (const [path, hash] of Object.entries(hashes)) {
+    const url = new URL(path, base).href;
+    oldHashes[url] = path === 'pwa.js' ? 'f'.repeat(64) : hash;
+    if (path !== 'pwa.js') await previous.put(url, new Response(fs.readFileSync(path.split('?')[0])));
+  }
+  await previous.put(new URL('__pwa_release__', base).href, new Response(JSON.stringify({hashes: oldHashes})));
+  await app.lifecycle('install');
+  assert.equal(app.requests.length, 1, 'only the changed file is fetched');
+  assert.equal(app.requests[0], new URL('pwa.js', base).href);
+  assert.equal(app.fetches[0].cache, 'no-cache');
+  const core = await app.open('magiccat-/tarot/core-' + tag);
+  assert.ok(await core.match(new URL('pwa.js', base).href));
+  assert.ok(await core.match(new URL('magic_archive.js', base).href), 'unchanged file copied from previous cache');
+  assert.ok(app.stores.has(previousName), 'previous cache is kept');
+});
+test('install fetches six to eight files at once with cache no-cache', async () => {
+  const app = setup();
+  await app.lifecycle('install');
+  assert.ok(app.maxActiveFetches >= 6 && app.maxActiveFetches <= 8, `max concurrency ${app.maxActiveFetches}`);
+  assert.ok(app.fetches.length >= 300);
+  assert.ok(app.fetches.every(entry => entry.cache === 'no-cache'));
+  const source = fs.readFileSync('sw.js', 'utf8');
+  const install = source.slice(source.indexOf("self.addEventListener('install'"), source.indexOf("self.addEventListener('activate'"));
+  assert.ok(install.includes('digestAndRebuild('), 'install hashes the response it will store');
+  assert.ok(!install.includes('digest(response.clone())'), 'install does not read the body twice');
 });
