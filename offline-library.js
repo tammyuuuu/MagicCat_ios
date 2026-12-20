@@ -26,7 +26,7 @@
   dialog.innerHTML = '<header class="offline-header"><div><span class="offline-eyebrow">随身图库</span><h2 id="offline-title">离线图库</h2></div><div class="offline-header-actions"><button type="button" class="offline-collapse">收起并继续</button><button type="button" class="offline-close" aria-label="收起（下载继续）">✕</button></div></header>' +
     '<div class="offline-layout"><section class="offline-guide"><h3>如何使用</h3><ol><li>连接 Wi-Fi，选择想带走的牌组或壁纸。</li><li>可同时选择多个牌组，它们共用一个最多 6 路并发的下载池；单张图片失败会自动重试。</li><li>断网后照常使用已下载的牌图和壁纸。</li></ol><p>可随时暂停某个牌组，已下载部分会保留；再次点击即可补齐。</p><small>更新无需重新添加主屏幕图标。请从原主屏幕应用打开牌库；清理网站数据或移除应用可能影响本地缓存。</small>' +
     '<div class="offline-backup"><h3>整包备份</h3><p>把已下载的牌组图片和魔法档案打包成一个 .zip，可保存到「文件」或 iCloud Drive。</p><div class="offline-backup-actions"><button type="button" class="offline-action offline-backup-export">导出完整备份</button><button type="button" class="offline-action offline-backup-restore">从备份恢复</button></div><input type="file" accept=".zip" class="offline-backup-file" hidden><div class="offline-backup-status" aria-live="polite"></div><div class="offline-backup-result"></div></div>' +
-    '</section><section class="offline-downloads"><h3>下载牌组与壁纸</h3><button type="button" class="offline-action offline-download-all">全部下载</button><div class="offline-decks">正在检查…</div></section></div>';
+    '</section><section class="offline-downloads"><h3>下载牌组与壁纸</h3><div class="offline-core-gate" hidden><span class="offline-core-reason" aria-live="polite"></span><button type="button" class="offline-action offline-core-recheck">重新检查核心</button></div><button type="button" class="offline-action offline-download-all">全部下载</button><div class="offline-decks">正在检查…</div></section></div>';
   document.body.append(dialog);
   const floating = document.createElement('button');
   floating.type = 'button';
@@ -37,6 +37,9 @@
   floating.onclick = () => entry.click();
   const rows = dialog.querySelector('.offline-decks');
   const allButton = dialog.querySelector('.offline-download-all');
+  const coreGate = dialog.querySelector('.offline-core-gate');
+  const coreReason = dialog.querySelector('.offline-core-reason');
+  const coreRecheck = dialog.querySelector('.offline-core-recheck');
   const backupExport = dialog.querySelector('.offline-backup-export');
   const backupRestore = dialog.querySelector('.offline-backup-restore');
   const backupFile = dialog.querySelector('.offline-backup-file');
@@ -45,9 +48,10 @@
   const base = new URL('./', document.baseURI);
   const ART_CACHE = 'magiccat-' + base.pathname + 'art-v1';
   const HASH_HEADER = 'X-MagicCat-Verified-SHA256';
+  const INSTALL_ERROR_KEY = new URL('__pwa_install_error__/latest', base).href;
   const MAX_CONCURRENT = 6;
   const RETRY_LIMIT = 2;
-  let groups = null, decks = [], rendering = false, backupBusy = false, hasDownloadActivity = false;
+  let groups = null, decks = [], rendering = false, backupBusy = false, hasDownloadActivity = false, coreInfo = {ready: null};
 
   function collapseDialog() { if (dialog.open) dialog.close(); updateFloating(); }
   dialog.querySelector('.offline-close').onclick = collapseDialog;
@@ -76,24 +80,42 @@
     let timer;
     return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
   }
-  async function worker(onWaiting) {
-    if (!('serviceWorker' in navigator) || !window.isSecureContext) throw new Error('请通过 HTTPS 网站打开离线牌库');
-    // A waiting update must not block an already working offline library.
-    if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
-    let registration = await bounded(navigator.serviceWorker.getRegistration(base.href), 8000, '离线程序检查超时，请重试');
-    if (registration?.active) return registration.active;
-    if (!registration) registration = await bounded(navigator.serviceWorker.register(new URL('sw.js', base), {updateViaCache: 'none'}), 12000, '离线程序安装超时，请保持联网后重试');
-    if (registration.active) return registration.active;
-    onWaiting?.();
-    const started = Date.now();
-    while (true) {
-      if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
-      if (registration.active) return registration.active;
-      const current = await navigator.serviceWorker.getRegistration(base.href).catch(() => null);
-      if (current?.active) return current.active;
-      if (Date.now() - started >= 120000) throw new Error('离线核心仍在安装，请保持联网后重试');
-      await Promise.race([navigator.serviceWorker.ready, delay(1000)]);
+  // Non-blocking probe: never waits for an install to finish. The 15s bound is
+  // only a fallback for a hung getRegistration; installing reports immediately.
+  async function coreState() {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return {ready: false, reason: '请通过 HTTPS 网站打开离线牌库'};
+    if (navigator.serviceWorker.controller) return {ready: true, controller: navigator.serviceWorker.controller};
+    let registration = null;
+    try {
+      if (typeof navigator.serviceWorker.getRegistration === 'function')
+        registration = await bounded(navigator.serviceWorker.getRegistration(base.href), 15000, '离线程序检查超时，请稍后重新检查');
+    } catch (error) { return {ready: false, reason: error.message}; }
+    // An active worker (even before it controls this page) can serve cached images.
+    if (registration?.active) return {ready: true, controller: registration.active};
+    // Installing is reported at once; no timeout is imposed on this state.
+    if (registration?.installing) return {ready: false, reason: '离线核心安装中，请稍后点击「重新检查核心」'};
+    // Error key counts only if no active/controller took over (a later install clears it).
+    try {
+      const failed = await caches.match(INSTALL_ERROR_KEY);
+      if (failed?.ok) {
+        const message = await failed.text();
+        if (message) return {ready: false, reason: '离线核心安装失败：' + message};
+      }
+    } catch (_) {}
+    if (registration?.waiting) return {ready: false, reason: '离线核心等待更新，请在页面点击「新版已就绪 · 更新页面」'};
+    return {ready: false, reason: '离线核心尚未就绪，请检查网络后重新检查'};
+  }
+  async function refreshCoreGate() {
+    const state = await coreState();
+    coreInfo = state;
+    coreReason.textContent = state.ready ? '' : state.reason;
+    coreGate.hidden = state.ready;
+    // Gate download buttons, but never touch per-row status text.
+    for (const deck of decks) {
+      if (!deck.running) deck.button.disabled = deck.verified.size === deck.group.files.length || state.ready === false;
     }
+    syncAllButton();
+    return state;
   }
   function checkOrDownload(controller, file, type) {
     return new Promise((resolve, reject) => {
@@ -193,7 +215,7 @@
   function syncAllButton() {
     if (!decks.length || !allButton) return;
     const complete = decks.every(state => state.verified.size === state.group.files.length);
-    allButton.disabled = complete;
+    allButton.disabled = complete || coreInfo.ready === false;
     allButton.textContent = complete ? '全部已下载' : '全部下载';
   }
   function updateFloating() {
@@ -223,7 +245,7 @@
     state.progress.value = ready.size;
     state.progress.max = total;
     state.button.dataset.complete = String(ready.size === total);
-    state.button.disabled = ready.size === total;
+    state.button.disabled = ready.size === total || coreInfo.ready === false;
     state.button.textContent = ready.size === total ? '已下载' : '下载 / 补齐';
     state.status.textContent = `${total} 张图片 · ${state.size} MB · 已完成 ${ready.size}/${total}`;
     syncAllButton();
@@ -275,16 +297,19 @@
     state.button.textContent = '暂停下载';
     navigator.storage?.persist?.().catch(() => {});
     const total = state.group.files.length;
-    let controller;
-    try { controller = await worker(() => { state.status.textContent = '正在安装离线核心…'; }); }
-    catch (error) {
+    const core = await coreState();
+    if (!core.ready) {
+      // Not ready: stop immediately, surface the reason, never block on an install.
       state.running = false;
-      state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';
-      state.status.textContent = error.message + '；已保留 ' + state.verified.size + '/' + total + '，可再次继续';
+      coreInfo = core;
+      coreReason.textContent = core.reason;
+      coreGate.hidden = false;
+      state.button.disabled = true;
       syncAllButton();
       updateFloating();
       return;
     }
+    const controller = core.controller;
     await Promise.all(state.group.files.map((file, index) => withSlot(async () => {
       if (state.paused || state.verified.has(index)) return;
       try {
@@ -410,11 +435,22 @@
   allButton.onclick = () => {
     for (const state of decks) if (!state.running && state.verified.size < state.group.files.length) void startDeck(state);
   };
+  coreRecheck.onclick = async () => {
+    coreRecheck.disabled = true;
+    coreReason.textContent = '正在重新检查核心…';
+    const state = await refreshCoreGate();
+    coreRecheck.disabled = false;
+    if (state.ready) {
+      syncAllButton();
+      for (const deck of decks) if (!deck.running) recheckDeck(deck);
+    }
+  };
   entry.onclick = async () => {
     if (!dialog.open) {
       dialog.showModal();
       if (hasDownloadActivity && decks.length && decks.every(state => !state.running && !state.paused)) hasDownloadActivity = false;
       updateFloating();
+      void refreshCoreGate();
     }
     if (rendering) return;
     if (decks.length) {

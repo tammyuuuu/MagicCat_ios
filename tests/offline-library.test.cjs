@@ -452,3 +452,55 @@ test('offline list is read from the local cache first without waiting on the net
   assert.ok(row);
   assert.equal(row.children[0].textContent, '测试甲');
 });
+
+test('core gate surfaces the install failure reason and disables downloads without a controller', async () => {
+  const manifest = [groupOf('a', '测试甲', 2)];
+  const serviceWorker = {
+    controller: null,
+    getRegistration: async () => null,
+    register: async () => ({active: null}),
+    ready: new Promise(() => {})
+  };
+  const env = boot(manifest, null, serviceWorker);
+  const cache = await env.context.caches.open('magiccat-/tarot/client-versions-v1');
+  const key = new URL('__pwa_install_error__/latest', 'https://example.test/tarot/reading_ios.html').href;
+  await cache.put(key, new Response('发布资源不完整：offline-library.js'));
+  await env.entry.onclick();
+  const gate = env.dialog.querySelector('.offline-core-gate');
+  const reason = env.dialog.querySelector('.offline-core-reason');
+  await waitFor(() => gate.hidden === false && /安装失败/.test(reason.textContent) && buttonOf(env.rows.children[0]).disabled === true);
+  assert.match(reason.textContent, /发布资源不完整：offline-library\.js/);
+  assert.equal(env.dialog.querySelector('.offline-download-all').disabled, true);
+  assert.match(statusOf(env.rows.children[0]).textContent, /已完成 0\/2/, 'row status is not overwritten by the gate');
+});
+
+test('active worker ignores a stale install error and the recheck button re-enables downloads', async () => {
+  const manifest = [groupOf('a', '测试甲', 2)];
+  const {controller, state} = makeController();
+  const registration = {active: null};
+  const serviceWorker = {
+    controller: null,
+    getRegistration: async () => registration,
+    register: async () => registration,
+    ready: new Promise(() => {})
+  };
+  const env = boot(manifest, null, serviceWorker);
+  const cache = await env.context.caches.open('magiccat-/tarot/client-versions-v1');
+  const key = new URL('__pwa_install_error__/latest', 'https://example.test/tarot/reading_ios.html').href;
+  await cache.put(key, new Response('过期的失败原因'));
+  await env.entry.onclick();
+  const gate = env.dialog.querySelector('.offline-core-gate');
+  const reason = env.dialog.querySelector('.offline-core-reason');
+  await waitFor(() => gate.hidden === false && /安装失败/.test(reason.textContent) && buttonOf(env.rows.children[0]).disabled === true);
+  // A later install succeeded: active appears, stale error must be ignored.
+  registration.active = controller;
+  serviceWorker.controller = controller;
+  const recheck = env.dialog.querySelector('.offline-core-recheck');
+  await recheck.click();
+  await waitFor(() => gate.hidden === true);
+  assert.equal(reason.textContent, '');
+  assert.equal(buttonOf(env.rows.children[0]).disabled, false);
+  buttonOf(env.rows.children[0]).click();
+  await waitFor(() => buttonOf(env.rows.children[0]).textContent === '已下载', 3000);
+  assert.equal(state.attempts.size, 2, 'download proceeds through the active worker after recheck');
+});
