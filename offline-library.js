@@ -23,11 +23,18 @@
   const dialog = document.createElement('dialog');
   dialog.className = 'offline-dialog';
   dialog.setAttribute('aria-labelledby', 'offline-title');
-  dialog.innerHTML = '<header class="offline-header"><div><span class="offline-eyebrow">随身图库</span><h2 id="offline-title">离线图库</h2></div><button type="button" class="offline-close" aria-label="关闭离线牌库">✕</button></header>' +
+  dialog.innerHTML = '<header class="offline-header"><div><span class="offline-eyebrow">随身图库</span><h2 id="offline-title">离线图库</h2></div><div class="offline-header-actions"><button type="button" class="offline-collapse">收起并继续</button><button type="button" class="offline-close" aria-label="收起（下载继续）">✕</button></div></header>' +
     '<div class="offline-layout"><section class="offline-guide"><h3>如何使用</h3><ol><li>连接 Wi-Fi，选择想带走的牌组或壁纸。</li><li>可同时选择多个牌组，它们共用一个最多 6 路并发的下载池；单张图片失败会自动重试。</li><li>断网后照常使用已下载的牌图和壁纸。</li></ol><p>可随时暂停某个牌组，已下载部分会保留；再次点击即可补齐。</p><small>更新无需重新添加主屏幕图标。请从原主屏幕应用打开牌库；清理网站数据或移除应用可能影响本地缓存。</small>' +
     '<div class="offline-backup"><h3>整包备份</h3><p>把已下载的牌组图片和魔法档案打包成一个 .zip，可保存到「文件」或 iCloud Drive。</p><div class="offline-backup-actions"><button type="button" class="offline-action offline-backup-export">导出完整备份</button><button type="button" class="offline-action offline-backup-restore">从备份恢复</button></div><input type="file" accept=".zip" class="offline-backup-file" hidden><div class="offline-backup-status" aria-live="polite"></div><div class="offline-backup-result"></div></div>' +
     '</section><section class="offline-downloads"><h3>下载牌组与壁纸</h3><button type="button" class="offline-action offline-download-all">全部下载</button><div class="offline-decks">正在检查…</div></section></div>';
   document.body.append(dialog);
+  const floating = document.createElement('button');
+  floating.type = 'button';
+  floating.className = 'offline-floating';
+  floating.hidden = true;
+  floating.setAttribute('aria-live', 'polite');
+  document.body.append(floating);
+  floating.onclick = () => entry.click();
   const rows = dialog.querySelector('.offline-decks');
   const allButton = dialog.querySelector('.offline-download-all');
   const backupExport = dialog.querySelector('.offline-backup-export');
@@ -40,10 +47,13 @@
   const HASH_HEADER = 'X-MagicCat-Verified-SHA256';
   const MAX_CONCURRENT = 6;
   const RETRY_LIMIT = 2;
-  let groups = null, decks = [], rendering = false, backupBusy = false;
+  let groups = null, decks = [], rendering = false, backupBusy = false, hasDownloadActivity = false;
 
-  dialog.querySelector('button').onclick = () => dialog.close();
-  dialog.addEventListener('cancel', () => {});
+  function collapseDialog() { if (dialog.open) dialog.close(); updateFloating(); }
+  dialog.querySelector('.offline-close').onclick = collapseDialog;
+  dialog.querySelector('.offline-collapse').onclick = collapseDialog;
+  dialog.addEventListener('cancel', event => { event.preventDefault(); collapseDialog(); });
+  dialog.addEventListener('close', () => updateFloating());
 
   // One shared pool for every group: total in-flight work never exceeds MAX_CONCURRENT.
   let activeSlots = 0;
@@ -142,6 +152,27 @@
     allButton.disabled = complete;
     allButton.textContent = complete ? '全部已下载' : '全部下载';
   }
+  function updateFloating() {
+    if (dialog.open) { floating.hidden = true; return; }
+    const active = decks.filter(state => state.running);
+    let text = '';
+    if (active.length) {
+      let done = 0, total = 0;
+      for (const state of active) { done += state.verified.size; total += state.group.files.length; }
+      text = `正在下载 ${active.length} 组 · 已完成 ${done}/${total} · 查看`;
+    } else if (hasDownloadActivity) {
+      const paused = decks.filter(state => state.paused && state.verified.size < state.group.files.length);
+      if (paused.length) {
+        let done = 0, total = 0;
+        for (const state of paused) { done += state.verified.size; total += state.group.files.length; }
+        text = `已暂停 ${paused.length} 组 · 已完成 ${done}/${total} · 查看`;
+      } else {
+        text = '下载完成';
+      }
+    }
+    floating.textContent = text;
+    floating.hidden = !text;
+  }
   async function checkDeck(state) {
     try {
       const controller = await worker();
@@ -156,6 +187,7 @@
       state.button.textContent = ready.size === total ? '已下载' : '下载 / 补齐';
       state.status.textContent = `${total} 张图片 · ${state.size} MB · 已完成 ${ready.size}/${total}`;
       syncAllButton();
+      updateFloating();
     } catch (error) {
       if (!state.running && state.button.isConnected) {
         state.button.disabled = false;
@@ -168,6 +200,8 @@
     state.running = true;
     state.paused = false;
     state.fail = 0;
+    hasDownloadActivity = true;
+    updateFloating();
     state.button.textContent = '暂停下载';
     navigator.storage?.persist?.().catch(() => {});
     const total = state.group.files.length;
@@ -178,6 +212,7 @@
       state.button.textContent = state.verified.size === total ? '已下载' : '下载 / 补齐';
       state.status.textContent = error.message + '；已保留 ' + state.verified.size + '/' + total + '，可再次继续';
       syncAllButton();
+      updateFloating();
       return;
     }
     await Promise.all(state.group.files.map((file, index) => withSlot(async () => {
@@ -187,6 +222,7 @@
         state.verified.add(index);
         state.progress.value = state.verified.size;
         state.status.textContent = '下载中 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail;
+        updateFloating();
       } catch (error) {
         if (state.paused) return;
         state.fail++;
@@ -207,10 +243,11 @@
       state.status.textContent = '完成 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail + ' · 可再次点击只补缺失';
     }
     syncAllButton();
+    updateFloating();
   }
   function toggleDeck(state) {
     if (state.running) {
-      if (!state.paused) { state.paused = true; state.button.textContent = '正在暂停…'; }
+      if (!state.paused) { state.paused = true; state.button.textContent = '正在暂停…'; updateFloating(); }
       return;
     }
     void startDeck(state);
@@ -301,7 +338,11 @@
     for (const state of decks) if (!state.running && state.verified.size < state.group.files.length) void startDeck(state);
   };
   entry.onclick = async () => {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      if (hasDownloadActivity && decks.length && decks.every(state => !state.running && !state.paused)) hasDownloadActivity = false;
+      updateFloating();
+    }
     if (rendering || decks.length) return;
     rendering = true;
     rows.textContent = '正在检查…';

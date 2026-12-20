@@ -168,8 +168,9 @@ function boot(manifest, controller) {
   vm.runInContext(fs.readFileSync(ROOT + '/offline-library.js', 'utf8'), context);
   const entry = drawer.children[0].children[0];
   const dialog = doc.body.children.find(node => node.tagName === 'DIALOG');
+  const floating = doc.body.children.find(node => node.className.split(/\s+/).includes('offline-floating'));
   const rows = dialog.querySelector('.offline-decks');
-  return {context, doc, dialog, rows, entry};
+  return {context, doc, dialog, rows, entry, floating};
 }
 
 async function waitFor(check, timeout = 3000) {
@@ -271,4 +272,67 @@ test('pausing one group and closing the dialog leaves another group running', as
   buttonOf(a).click();
   await waitFor(() => buttonOf(a).textContent === '已下载', 5000);
   assert.equal(progressOf(a).value, 20);
+});
+
+test('X collapse keeps downloading; the floating bar tracks progress and reopens without reset', async () => {
+  const manifest = [groupOf('a', '测试甲', 12)];
+  const {controller, state} = makeController();
+  for (const file of manifest[0].files) state.rules.set(file.url, {delay: 20});
+  const {entry, rows, dialog, floating} = boot(manifest, controller);
+  assert.equal(floating.hidden, true, 'no task: no floating bar');
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 1 && /已完成 \d+\/\d+/.test(statusOf(rows.children[0]).textContent));
+  assert.equal(floating.hidden, true, 'dialog open: no floating bar');
+  const row = rows.children[0];
+  buttonOf(row).click();
+  dialog.querySelector('.offline-close').click();
+  assert.equal(dialog.open, false);
+  assert.equal(floating.hidden, false);
+  assert.equal(floating.textContent, '正在下载 1 组 · 已完成 0/12 · 查看');
+  await waitFor(() => state.active > 0);
+  assert.ok(state.active > 0, 'closing did not stop the download');
+  await waitFor(() => progressOf(row).value > 0);
+  await waitFor(() => floating.textContent.includes('已完成 ') && floating.textContent !== '正在下载 1 组 · 已完成 0/12 · 查看');
+  assert.match(floating.textContent, /^正在下载 1 组 · 已完成 \d+\/12 · 查看$/);
+  const before = progressOf(row).value;
+  floating.click();
+  assert.equal(dialog.open, true);
+  assert.equal(floating.hidden, true);
+  assert.equal(rows.children[0], row, 'reopening reused the deck row instead of rebuilding it');
+  assert.equal(buttonOf(row).textContent, '暂停下载');
+  assert.ok(progressOf(row).value >= before);
+  await waitFor(() => buttonOf(row).textContent === '已下载', 5000);
+  dialog.querySelector('.offline-close').click();
+  assert.equal(floating.hidden, false);
+  assert.equal(floating.textContent, '下载完成');
+});
+
+test('Escape and 收起并继续 only collapse; close button aria-label says downloads continue', async () => {
+  const source = fs.readFileSync(ROOT + '/offline-library.js', 'utf8');
+  assert.ok(source.includes('aria-label="收起（下载继续）"'));
+  const manifest = [groupOf('a', '测试甲', 6)];
+  const {controller, state} = makeController();
+  for (const file of manifest[0].files) state.rules.set(file.url, {delay: 20});
+  const {entry, rows, dialog, floating} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 1 && /已完成 \d+\/\d+/.test(statusOf(rows.children[0]).textContent));
+  const row = rows.children[0];
+  buttonOf(row).click();
+  assert.equal(dialog.open, true);
+  let prevented = false;
+  dialog.listeners.cancel[0]({preventDefault() { prevented = true; }});
+  assert.equal(prevented, true);
+  assert.equal(dialog.open, false, 'Escape collapses the dialog');
+  assert.equal(floating.hidden, false);
+  assert.match(floating.textContent, /^正在下载 1 组 · 已完成 \d+\/6 · 查看$/);
+  await waitFor(() => state.active > 0);
+  assert.ok(state.active > 0, 'Escape did not stop the download');
+  floating.click();
+  assert.equal(dialog.open, true);
+  assert.equal(floating.hidden, true);
+  dialog.querySelector('.offline-collapse').click();
+  assert.equal(dialog.open, false);
+  assert.equal(floating.hidden, false);
+  await waitFor(() => buttonOf(row).textContent === '已下载', 5000);
+  assert.equal(floating.textContent, '下载完成');
 });
