@@ -10,7 +10,10 @@ var MagicVisit = (() => {
     'lingjing_ios.html': ['report', 'pool', 'book'],
     'jing_ios.html': ['practice', 'timer', 'retreat', 'realm', 'journal'],
     'lingpu_ios.html': ['garden', 'dew', 'codex'],
-    'zhuque_ios.html': ['talisman', 'altar', 'record']
+    'zhuque_ios.html': ['talisman', 'altar', 'record'],
+    'yaoqian_ios.html': [],
+    'lingqi_ios.html': [],
+    'xiaoliuren_ios.html': []
   };
   const aspects = ['rouge', 'paper', 'apricot', 'jade'];
   const base = new URL('./', location.href);
@@ -23,10 +26,17 @@ var MagicVisit = (() => {
       const url = new URL(value, base);
       const page = pageName(url);
       if (!Object.hasOwn(pages, page) || url.href.split('?')[0].split('#')[0] !== new URL(page, base).href) return null;
+      // 旧「六爻 · 朱雀 / 白虎 / 玄武」保存入口 -> 新「朱雀 · 摇签 / 白虎 · 灵棋 / 玄武 · 小六壬」页
+      if (page === 'bird_ios.html' && url.searchParams.get('aspect') === 'rouge') return new URL('yaoqian_ios.html?aspect=rouge', base);
+      if (page === 'bird_ios.html' && url.searchParams.get('aspect') === 'paper') return new URL('lingqi_ios.html?aspect=paper', base);
+      if (page === 'bird_ios.html' && url.searchParams.get('aspect') === 'jade') return new URL('xiaoliuren_ios.html?aspect=jade', base);
       const route = new URL(page, base);
       const aspect = url.searchParams.get('aspect');
-      const east = page === 'bird_ios.html' || page === 'wish_ios.html';
+      const east = page === 'bird_ios.html' || page === 'wish_ios.html' || page === 'yaoqian_ios.html' || page === 'lingqi_ios.html' || page === 'xiaoliuren_ios.html';
       if (east && aspects.includes(aspect)) route.searchParams.set('aspect', aspect);
+      if (page === 'yaoqian_ios.html') route.searchParams.set('aspect', 'rouge');
+      if (page === 'lingqi_ios.html') route.searchParams.set('aspect', 'paper');
+      if (page === 'xiaoliuren_ios.html') route.searchParams.set('aspect', 'jade');
       const cast = url.searchParams.get('cast');
       if (page === 'bird_ios.html' && ['time', 'yarrow'].includes(cast)) route.searchParams.set('cast', cast);
       if (page === 'wish_ios.html' && ['rouge','paper','jade','apricot'].includes(url.searchParams.get('legacy'))) {
@@ -55,8 +65,8 @@ var MagicVisit = (() => {
     const url = new URL(location.href);
     const page = pageName(url);
     if (!Object.hasOwn(pages, page)) return;
-    if (page === 'bird_ios.html' || page === 'wish_ios.html') {
-      const aspect = document.documentElement.dataset[page === 'bird_ios.html' ? 'birdTheme' : 'wishTheme'];
+    if (page === 'bird_ios.html' || page === 'wish_ios.html' || page === 'yaoqian_ios.html' || page === 'lingqi_ios.html' || page === 'xiaoliuren_ios.html') {
+      const aspect = document.documentElement.dataset[page === 'wish_ios.html' ? 'wishTheme' : 'birdTheme'];
       if (aspects.includes(aspect)) url.searchParams.set('aspect', aspect);
     }
     if (page === 'bird_ios.html' && document.querySelector('.sj-btn.active')) {

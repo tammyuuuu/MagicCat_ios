@@ -14,7 +14,7 @@
     var link = event.target.closest && event.target.closest('a[href]');
     if (!link || navigator.connection?.saveData) return;
     var url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || !/(reading|manifest|bird|wish|lingjing|jing|lingpu|zhuque)_ios\.html$/.test(url.pathname)) return;
+    if (url.origin !== location.origin || !/(reading|manifest|bird|wish|lingjing|jing|lingpu|zhuque|yaoqian|lingqi|xiaoliuren)_ios\.html$/.test(url.pathname)) return;
     if (url.pathname === location.pathname || Date.now() - (warmed.get(url.href) || 0) < 60000) return;
     warmed.set(url.href, Date.now());
     fetch(url.href, { priority: 'low' }).catch(function () {});

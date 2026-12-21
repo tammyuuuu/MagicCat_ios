@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN" data-bird-theme="jade">
+<head>
+<script src="last_visit.js" defer></script>
+<script src="phone_layout.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/webp" sizes="192x192" href="icons/icon-192.webp?v=icon1">
+<link rel="icon" type="image/webp" sizes="512x512" href="icons/icon-512.webp?v=icon1">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.webp?v=icon1">
+<meta name="apple-mobile-web-app-title" content="魔法猫">
+<meta name="theme-color" content="#0d1b29">
+<title>玄武 · 小六壬 · 魔法猫</title>
+<link rel="stylesheet" href="world_switch.css">
+<link rel="stylesheet" href="east_nav.css">
+<link rel="stylesheet" href="top_nav.css">
+<link rel="stylesheet" href="bird_themes.css">
+<link rel="stylesheet" href="xiaoliuren.css">
+<link rel="stylesheet" href="magic_archive_panel.css">
+<script src="pwa.js" defer></script>
+<script src="east_nav.js"></script>
+</head>
+<body class="xiaoliuren" data-world="east">
+<script src="world_switch.js"></script>
+<main class="desk">
+  <div class="aux">
+    <!-- 玄武 · 小六壬 主视觉（参考图主视觉，已去参考图左上挂饰） -->
+    <header class="xl-hero">
+      <img class="xl-hero-art" src="图片/玄武小六壬/xiaoliuren-hero.webp" width="866" height="754" alt="玄武龟蛇盘踞于月夜云海，前有八卦圆台、石灯与白莲">
+      <h1 class="xl-title">玄武 · 小六壬</h1>
+      <p class="xl-verse">洞察时运 · 趋吉避凶</p>
+    </header>
+
+    <section class="xl-card" aria-label="小六壬">
+      <div class="xl-section-label">起课方式</div>
+      <div class="xl-methods" role="radiogroup" aria-label="起课方式">
+        <label class="xl-method">
+          <input type="radio" name="xiaoliuren-method" value="now" checked>
+          <svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>
+          <span>按当前时间起课</span>
+        </label>
+        <label class="xl-method">
+          <input type="radio" name="xiaoliuren-method" value="time">
+          <svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></svg>
+          <span>指定时间起课</span>
+        </label>
+      </div>
+      <p class="xl-desc">以现在时辰起课，六宫流转，推演吉凶。</p>
+      <div class="xl-section-label xl-ask">所占之事</div>
+      <input type="text" id="xiaoliurenQuestion" class="xl-input" maxlength="40" placeholder="请输入您想占卜的事情..." aria-label="所占之事">
+    </section>
+
+    <button class="xl-main" id="xiaoliurenBtn" type="button" aria-label="起课">起 课</button>
+    <div class="xl-hint"><span class="xl-hint-line" aria-hidden="true"></span><span class="xl-hint-mark" aria-hidden="true">!</span><span>静心凝神，方得良卦。</span><span class="xl-hint-line" aria-hidden="true"></span></div>
+  </div>
+</main>
+
+<!-- 东玄顶部导航 -->
+<div class="east-nav">
+  <a class="east-nav-link" href="wish_ios.html" aria-label="玄鸟占卜桌，切换到太虚灵境">玄鸟占卜桌</a>
+</div>
+<div class="bird-palette" role="group" aria-label="四象功能" hidden></div>
+
+<script src="ling_rules.js"></script>
+<script src="quiet_rules.js"></script>
+<script src="magic_store.js"></script>
+<script src="magic_archive_data.js"></script>
+<script src="magic_archive.js"></script>
+<script src="magic_backup.js"></script>
+<script src="magic_settings.js"></script>
+<script src="magic_archive_panel.js"></script>
+<script src="xiaoliuren.js"></script>
+</body>
+</html>

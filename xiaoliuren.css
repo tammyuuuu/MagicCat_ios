@@ -1,0 +1,371 @@
+/* ============================================================
+   玄鸟占卜桌 · 玄武 · 小六壬 — 与「青龙 · 六爻」同规范
+   玄黑 · 深蓝 · 冷金 · 米白。整页月夜云海背景，卡片浮于其上。
+   ============================================================ */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+html { height: 100dvh; }
+body.xiaoliuren {
+  height: 100dvh;
+  background: #0d1b29;
+  color: #263642;
+  font-family: "Noto Serif SC", "Songti SC", STSong, "Source Han Serif SC", SimSun, serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+body.xiaoliuren img { -webkit-user-drag: none; user-select: none; }
+body.xiaoliuren button { font-family: inherit; touch-action: manipulation; }
+body.xiaoliuren button:focus-visible,
+body.xiaoliuren label:focus-within { outline: 2px solid #caad69; outline-offset: 3px; }
+
+/* ---------- 整页背景：从顶到底连续铺满 ---------- */
+body.xiaoliuren .desk {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #0d1b29 url("图片/玄武小六壬/xiaoliuren-bg.webp") center top / cover no-repeat;
+}
+body.xiaoliuren .aux {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(202, 173, 105, .38) transparent;
+  padding: calc(44px + env(safe-area-inset-top)) 0 0;
+}
+body.xiaoliuren .aux::-webkit-scrollbar { width: 4px; }
+body.xiaoliuren .aux::-webkit-scrollbar-thumb { background: rgba(202, 173, 105, .38); border-radius: 2px; }
+
+/* ---------- 主视觉 ---------- */
+body.xiaoliuren .xl-hero { position: relative; text-align: center; }
+body.xiaoliuren .xl-hero-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+
+body.xiaoliuren .xl-title {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: min(76vw, 306px);
+  height: clamp(44px, 13.4vw, 54px);
+  margin: -22px auto 0;
+  border: 1.5px solid #c4a86a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f8f3e4 0%, #e8dfc8 100%);
+  box-shadow:
+    0 0 0 3px #f6f1de,
+    0 0 0 4px #c4a86a66,
+    0 4px 12px #08121e33,
+    inset 0 0 0 3px #fbf7e8,
+    inset 0 0 0 4px #d8c08299;
+  color: #263b4b;
+  font-size: clamp(25px, 7.7vw, 33px);
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #fbf6e5;
+}
+body.xiaoliuren .xl-title::before,
+body.xiaoliuren .xl-title::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #b79a54;
+  border-radius: 1px;
+  background: #ede6cf;
+  transform: rotate(45deg);
+  box-shadow: inset 0 0 0 1px #fbf7e8;
+}
+body.xiaoliuren .xl-verse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: fit-content;
+  margin: 2px auto 0;
+  padding: 3px 16px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(8, 20, 32, .58) 0%, rgba(8, 20, 32, .36) 55%, rgba(8, 20, 32, 0) 100%);
+  color: #f3ecd5;
+  font-size: clamp(12px, 3.7vw, 15px);
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #08131d, 0 0 10px #08131d;
+}
+body.xiaoliuren .xl-verse::before { content: "—◇"; color: #d2bd7f; font-size: .85em; letter-spacing: 0; }
+body.xiaoliuren .xl-verse::after { content: "◇—"; color: #d2bd7f; font-size: .85em; letter-spacing: 0; }
+
+/* ---------- 起课方式大卡 ---------- */
+body.xiaoliuren .xl-card {
+  position: relative;
+  width: calc(100% - 26px);
+  margin: 10px auto 0;
+  padding: 12px 16px 14px;
+  border: 1.5px solid #c4a86a;
+  border-radius: 24px;
+  background: linear-gradient(153deg, #f9f4e7f2 0%, #f0e9d6ee 58%, #f8f3e5f0 100%);
+  box-shadow:
+    0 0 0 2px #fbf7e9,
+    0 0 0 3px #c9ad6c55,
+    0 5px 18px #07121c22,
+    inset 0 0 0 2px #fbf7e8;
+}
+body.xiaoliuren .xl-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: #223a48;
+  font-size: clamp(17px, 4.7vw, 20px);
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1.3;
+}
+body.xiaoliuren .xl-section-label::before {
+  content: "❖";
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1em;
+  color: #b49a58;
+  font-size: .82em;
+  letter-spacing: 0;
+  line-height: 1;
+}
+body.xiaoliuren .xl-ask { margin-top: 9px; }
+
+/* 起课方式：按当前时间起课 / 指定时间起课 */
+body.xiaoliuren .xl-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+body.xiaoliuren .xl-method {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: clamp(44px, 12.4vw, 50px);
+  padding: 0 4px;
+  border: 1.5px solid #b9c0bb;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbf7e8 0%, #f1ecd9 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 3px #07121c12;
+  color: #354954;
+  font-size: clamp(12.5px, 3.8vw, 16px);
+  letter-spacing: .3px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .22s, box-shadow .22s, background .22s, color .22s;
+}
+body.xiaoliuren .xl-method input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+body.xiaoliuren .xl-method::before {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.6px solid #a2b1b2;
+  border-radius: 50%;
+  background: #fbf7e8;
+  box-shadow: inset 0 0 0 3px #fbf7e8;
+}
+body.xiaoliuren .xl-method:has(input:checked) {
+  border-color: #7c9ca6;
+  background: linear-gradient(180deg, #d8e6e6 0%, #c2d8da 100%);
+  box-shadow: inset 0 1px 0 #fbf6e5, 0 1px 5px #1d3d4a23;
+  color: #1d4754;
+  font-weight: 600;
+}
+body.xiaoliuren .xl-method:has(input:checked)::before {
+  border-color: #5c8592;
+  background: #3f6c7c;
+  box-shadow: inset 0 0 0 3px #ecf5f4;
+}
+body.xiaoliuren .xl-ic { flex: none; width: 22px; height: 22px; display: block; }
+body.xiaoliuren .xl-method:not(:has(input:checked)) .xl-ic { color: #637b84; }
+
+body.xiaoliuren .xl-desc {
+  margin: 0 auto 0;
+  padding: 0 6px;
+  color: #3a4d57;
+  font-size: clamp(12.5px, 3.5vw, 15px);
+  line-height: 1.75;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+/* 所占之事 */
+body.xiaoliuren .xl-input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0 42px 0 16px;
+  border: 1.5px solid #b3bfbd;
+  border-radius: 25px;
+  background-color: #fbf7e9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20l4.5-1 10-10-3.5-3.5-10 10L4 20z' fill='none' stroke='%23344956' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M13.6 6.8l3.6 3.6M4.6 19.4l1.4-4' fill='none' stroke='%23344956' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+  background-size: 21px 21px;
+  box-shadow: inset 0 1px 4px #3449561c;
+  color: #23343e;
+  font: inherit;
+  font-size: clamp(15px, 4.2vw, 18px);
+  letter-spacing: 1.5px;
+  outline: none;
+  color-scheme: light;
+}
+body.xiaoliuren .xl-input::placeholder { color: #78898d; opacity: 1; letter-spacing: 1.5px; }
+body.xiaoliuren .xl-input:focus { border-color: #7595a2; box-shadow: 0 0 0 3px #7e9da433; }
+
+/* ---------- 起课主按钮 ---------- */
+body.xiaoliuren .xl-main {
+  position: relative;
+  display: block;
+  width: min(70vw, 282px);
+  height: clamp(54px, 15.8vw, 64px);
+  margin: 10px auto 0;
+  padding: 0 0 0 12px;
+  border: 2px solid #c4a960;
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse at 50% 18%, #3d7e85 0%, transparent 56%),
+    linear-gradient(180deg, #1d5a62 0%, #124149 48%, #0b3038 100%);
+  box-shadow:
+    0 0 0 2px #f4efd9,
+    0 0 0 3px #c4a96066,
+    0 5px 14px #05141f44,
+    inset 0 0 0 2px #dcc98a88,
+    inset 0 0 24px #02131caa;
+  color: #f4eccb;
+  font-family: inherit;
+  font-size: clamp(23px, 6.4vw, 30px);
+  font-weight: 600;
+  letter-spacing: 12px;
+  line-height: 1;
+  text-shadow: 0 2px 5px #06282d;
+  cursor: pointer;
+  transition: filter .22s, transform .22s, box-shadow .22s;
+}
+body.xiaoliuren .xl-main::before {
+  content: "✦";
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #c4a960;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #faf5e6 0%, #dbe9e0 52%, #8fb5b6 100%);
+  box-shadow: 0 0 0 2px #ecf5f4, 0 0 12px #c1ddda, 0 2px 4px #15313c33;
+  color: #1d4f58;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+body.xiaoliuren .xl-main:hover { filter: brightness(1.06); }
+body.xiaoliuren .xl-main:active { transform: translateY(1px) scale(.995); }
+@keyframes xlTap { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
+body.xiaoliuren .xl-main.is-tapped { animation: xlTap .28s ease; }
+
+/* ---------- 底部提示 ---------- */
+body.xiaoliuren .xl-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 8px auto 0;
+  color: #f1ead8;
+  font-size: clamp(12px, 3.6vw, 14px);
+  letter-spacing: 1.5px;
+  line-height: 1.5;
+  text-shadow: 0 1px 0 #0c1a26, 0 0 8px #0c1a26;
+}
+body.xiaoliuren .xl-hint-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #cbb777;
+  border-radius: 50%;
+  color: #c9bd8a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+body.xiaoliuren .xl-hint-line {
+  flex: none;
+  width: clamp(22px, 7vw, 40px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #cbb777);
+}
+body.xiaoliuren .xl-hint-line:last-child { transform: scaleX(-1); }
+
+/* ---------- 统一顶部栏：米白 + 冷金（同青龙规范） ---------- */
+body.xiaoliuren .east-nav-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  padding: 0 26px !important;
+  border: 1.5px solid #c4a86a !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #f8f3e4 0%, #e8dfc8 100%) !important;
+  box-shadow: 0 0 0 2px #f6f1de, 0 0 0 3px #c9ad6c55, 0 3px 8px #06121a2b !important;
+  color: #223a48 !important;
+  font-size: clamp(14px, 4vw, 17px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 4px !important;
+  text-shadow: 0 1px 0 #fbf6e5 !important;
+}
+body.xiaoliuren .east-nav-link:hover {
+  border-color: #d2bd7f !important;
+  color: #193b4b !important;
+  box-shadow: 0 0 0 2px #f6f1de, 0 0 0 3px #c4a86a77, 0 4px 10px #08121e33 !important;
+}
+body.xiaoliuren :is(.world-switch--east, #birdThemeToggle) {
+  border: 1.5px solid #c4a86a !important;
+  background: linear-gradient(160deg, #f7f2e4 0%, #e6ddc8 100%) !important;
+  box-shadow: 0 0 0 2px #f6f1de, 0 0 0 3px #c4a86a44, 0 3px 8px #06121a26 !important;
+  color: #263b4b !important;
+}
+body.xiaoliuren #birdThemeToggle { color: #263b4b !important; }
+
+@media (max-width: 360px) {
+  body.xiaoliuren .xl-method { gap: 3px; padding: 0 3px; font-size: 11.5px; }
+  body.xiaoliuren .xl-method::before { width: 14px; height: 14px; }
+  body.xiaoliuren .xl-ic { width: 18px; height: 18px; }
+  body.xiaoliuren .xl-verse { letter-spacing: 1px; }
+}

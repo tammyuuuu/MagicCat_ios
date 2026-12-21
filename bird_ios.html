@@ -406,6 +406,7 @@ body.chart-mode .main-stage{display:block;}
 <script src="bird_themes.js"></script>
 <link rel="stylesheet" href="bird_materials.css">
 <link rel="stylesheet" href="east_nav.css"><link rel="stylesheet" href="top_nav.css">
+<link rel="stylesheet" href="qinglong_liuyao.css">
 </head>
 <body data-world="east">
 <script src="world_switch.js"></script>
@@ -417,15 +418,23 @@ body.chart-mode .main-stage{display:block;}
   <div class="stage-wrap">
     <!-- ===== 左：操作区 ===== -->
     <aside class="aux">
-      <div class="panel-title">筮 具</div>
+      <!-- 青龙主题主视觉（仅 apricot 主题显示） -->
+      <header class="ql-hero">
+        <img class="ql-hero-art" src="图片/玄鸟/qinglong_liuyao_hero.webp" width="867" height="742" alt="青龙盘绕，三枚铜钱悬于法阵之上，下承八卦台">
+        <h1 class="ql-title">青龙 · 六爻</h1>
+        <p class="ql-verse">观天地之变 · 知未来之机</p>
+      </header>
+      <div class="ql-body">
+      <div class="ql-card">
+      <div class="panel-title ql-mode-label"><span class="ql-label-default">筮 具</span><span class="ql-label-apricot">起卦方式</span></div>
       <div class="shiji-switch">
         <button class="sj-btn active" data-sj="coins" id="sjCoins" type="button" title="三枚铜钱">
           <svg viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="13" r="8"/><circle cx="21" cy="13" r="8"/><circle cx="32" cy="13" r="8"/></svg>
-          <span>三 钱</span>
+          <span>三钱</span>
         </button>
         <button class="sj-btn" data-sj="yarrow" id="sjYarrow" type="button" title="大衍筮法（蓍草）"><span class="yarrow-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <svg viewBox="0 0 26 40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 4v32M9 8v29M13 3v34M17 7v31M21 5v31"/></svg>
-          <span>蓍 草</span>
+          <span>蓍草</span>
         </button>
       </div>
 
@@ -437,7 +446,7 @@ body.chart-mode .main-stage{display:block;}
           <span class="coin-item"><span class="coin" data-i="2"><i class="face front"><svg class="coin-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/><path d="M24 24h16v16H24z" fill="#2d2115" stroke="#f1d58f" stroke-width="1.2"/><path d="M32 7v11m0 28v11M7 32h11m28 0h11" stroke="currentColor" stroke-width="2"/><path d="M24 14c3-3 5-3 8 0 3-3 5-3 8 0M24 50c3 3 5 3 8 0 3 3 5 3 8 0M14 24c-3 3-3 5 0 8-3 3-3 5 0 8M50 24c3 3 3 5 0 8 3 3 3 5 0 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></i><i class="face back"><svg class="coin-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M24 24h16v16H24z" fill="#102f2d" stroke="#bacb99" stroke-width="1.2"/><path d="M14 18c4-3 7-4 11-5M50 18c-4-3-7-4-11-5M14 46c4 3 7 4 11 5M50 46c-4 3-7 4-11 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="17" cy="32" r="2" fill="currentColor"/><circle cx="47" cy="32" r="2" fill="currentColor"/></svg></i></span><em class="coin-face"></em></span>
         </div>
 
-        <div class="panel-title">起 卦 方 式</div>
+        <div class="panel-title ql-method-label">起 卦 方 式</div>
         <div class="method-options">
           <label><input type="radio" name="method" value="coins" checked> 三 枚 铜 钱</label>
           <label><input type="radio" name="method" value="time"> 时 间 起 卦</label>
@@ -451,7 +460,7 @@ body.chart-mode .main-stage{display:block;}
 
       <!-- 蓍草模式 -->
       <div id="yarrowMode" hidden>
-        <div class="panel-title">大 衍 筮 法</div>
+        <div class="panel-title ql-yarrow-label">大 衍 筮 法</div>
         <div class="y-modes">
           <label><input type="radio" name="ymode" value="ritual" checked> 仪 式 筮 占</label>
           <label><input type="radio" name="ymode" value="quick"> 简 筮</label>
@@ -459,11 +468,14 @@ body.chart-mode .main-stage{display:block;}
         <div class="y-note">三变成一爻、十八变成六爻 · 最终亦成 6 / 7 / 8 / 9，接入本卦与变卦。</div>
       </div>
 
-      <div class="panel-title">所 占 之 事</div>
-      <input type="text" id="question" class="question-input" maxlength="40" placeholder="默念所问之事，可留空…">
+      <div class="panel-title ql-ask-label">所占之事</div>
+      <input type="text" id="question" class="question-input" maxlength="40" placeholder="请输入您想占卜的事情...">
+      </div>
       <button class="cast-btn" id="castBtn">起 卦</button>
+      <div class="ql-hint"><span class="ql-hint-line" aria-hidden="true"></span><span class="ql-hint-mark" aria-hidden="true">!</span><span>默念所问之事，可留空...</span><span class="ql-hint-line" aria-hidden="true"></span></div>
       <div class="cast-note" id="castNote">静心默念所问之事，然后起卦。</div>
       <div class="sound-row"><button class="mini-btn" id="soundBtn" type="button">♪ 音效 · 开</button></div>
+      </div>
 
     </aside>
 
@@ -538,10 +550,7 @@ body.chart-mode .main-stage{display:block;}
 
 <!-- 竹册摆件 -->
 <div class="rec-prop" id="recProp" title="竹册 · 卦象记录" aria-label="竹册 · 卦象记录">
-<img class="records-pendant-baihu" data-bird-src="图片/玄鸟/baihu_records_whitejade_web_v03.svg" alt="" aria-hidden="true">
-<img class="records-pendant-xuanwu" data-bird-src="图片/玄鸟/xuanwu_records_bluejade_web_v04.svg" alt="" aria-hidden="true">
 <img class="records-pendant-qinglong" data-bird-src="图片/玄鸟/qinglong_records_jade_web_v03.svg" alt="" aria-hidden="true">
-<img class="records-pendant" data-bird-src="图片/玄鸟/zhuque_records_agate_web_v01.svg" alt="" aria-hidden="true">
   <span class="bamboo">
     <svg viewBox="0 0 92 124" aria-hidden="true">
       <defs><linearGradient id="bslat" x1="0" x2="1"><stop stop-color="#715326"/><stop offset=".28" stop-color="#b38c45"/><stop offset=".52" stop-color="#e1c983"/><stop offset=".74" stop-color="#a77d39"/><stop offset="1" stop-color="#5e4524"/></linearGradient><linearGradient id="jadeDrop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8d9c2"/><stop offset=".48" stop-color="#5f9980"/><stop offset="1" stop-color="#28584b"/></linearGradient></defs>

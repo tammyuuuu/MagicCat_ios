@@ -17,6 +17,13 @@
   <script src="last_visit.js"></script>
   <script>
     const frame = document.getElementById('phone');
+    // 六爻四页入口映射（四象 → 入口页）：朱雀 →「朱雀 · 摇签」，白虎 →「白虎 · 灵棋」，玄武 →「玄武 · 小六壬」；青龙仍为玄鸟占卜桌六爻。
+    const ASPECT_ENTRY = {
+      rouge: 'yaoqian_ios.html?aspect=rouge',
+      paper: 'lingqi_ios.html?aspect=paper',
+      jade: 'xiaoliuren_ios.html?aspect=jade',
+      apricot: 'bird_ios.html?aspect=apricot'
+    };
     const request = new URLSearchParams(location.search).get('page');
     const requested = MagicVisit.clean(request);
     const saved = MagicVisit.last();

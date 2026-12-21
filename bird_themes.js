@@ -6,6 +6,8 @@
   selected=EastNav.resolve(selected)
   if (!themes.some(([id]) => id === selected)) selected = 'rouge';
   document.documentElement.dataset.birdTheme = selected;
+  // 六爻的朱雀、白虎、玄武席位已分别由「朱雀 · 摇签」「白虎 · 灵棋」「玄武 · 小六壬」接替：旧链接与默认入口统一转去新页。
+  if (selected === 'rouge' || selected === 'paper' || selected === 'jade') { location.replace(EastNav.aspectPage(selected)); return; }
   document.addEventListener('DOMContentLoaded', () => {
     const box = document.createElement('div');
     box.className = 'bird-palette';
@@ -25,6 +27,7 @@
     box.addEventListener('click', event => {
       const button = event.target.closest('button[data-palette]');
       if (!button) return;
+      if (button.dataset.palette === 'rouge' || button.dataset.palette === 'paper' || button.dataset.palette === 'jade') { location.href = EastNav.aspectPage(button.dataset.palette); return; }
       apply(button.dataset.palette);
       try { localStorage.setItem('magicbird_theme',button.dataset.palette); } catch (_) {}
     });

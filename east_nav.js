@@ -14,6 +14,8 @@ var EastNav=(()=>{
   const query=new URLSearchParams(location.search),legacy=['rouge','paper','jade','apricot'].includes(query.get('legacy'))?query.get('legacy'):null
  const remember=id=>{try{localStorage.setItem('magicbird_theme',id)}catch{}}
   const courtyard=id=>({rouge:'zhuque_ios.html',paper:'lingjing_ios.html',jade:'jing_ios.html',apricot:'lingpu_ios.html'})[id]||'wish_ios.html?aspect='+id
+  // 四象占卜入口：朱雀 → 朱雀·摇签，白虎 → 白虎·灵棋，玄武 → 玄武·小六壬；青龙仍是玄鸟占卜桌六爻。
+  const aspectPage=id=>id==='rouge'?'yaoqian_ios.html?aspect=rouge':id==='paper'?'lingqi_ios.html?aspect=paper':id==='jade'?'xiaoliuren_ios.html?aspect=jade':'bird_ios.html?aspect='+id
  const resolve=prior=>legacy?legacy:Object.hasOwn(names,query.get('aspect'))?query.get('aspect'):prior
  document.addEventListener('DOMContentLoaded',()=>{
    // Wait for the theme-specific initializer and world switch.
@@ -42,7 +44,7 @@ var EastNav=(()=>{
    function sync(){
      const id=fixedAspect||document.documentElement.dataset[bird?'birdTheme':'wishTheme']
      if(fixedAspect||query.has('aspect')||legacy)remember(id)
-     right.href=bird?courtyard(id):'bird_ios.html?aspect='+id
+     right.href=bird?courtyard(id):aspectPage(id)
      menu.querySelectorAll('button[data-palette],button[data-wish-palette]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.palette||b.dataset.wishPalette)===id&&!legacy)))
    }
    if(fixedAspect)for(const id in names){
@@ -99,5 +101,5 @@ var EastNav=(()=>{
    sync()
    window.addEventListener('pageshow',sync)
  }
-  return {resolve,legacy,beastBadge,beasts}
+  return {resolve,legacy,beastBadge,beasts,aspectPage}
 })()

@@ -1,0 +1,371 @@
+/* ============================================================
+   玄鸟占卜桌 · 朱雀 · 摇签 — 与「青龙 · 六爻」同规范
+   朱红 · 暖金 · 米白。整页山水云海背景，卡片浮于其上。
+   ============================================================ */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+html { height: 100dvh; }
+body.yaoqian {
+  height: 100dvh;
+  background: #f7e8d4;
+  color: #5c301c;
+  font-family: "Noto Serif SC", "Songti SC", STSong, "Source Han Serif SC", SimSun, serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+body.yaoqian img { -webkit-user-drag: none; user-select: none; }
+body.yaoqian button { font-family: inherit; touch-action: manipulation; }
+body.yaoqian button:focus-visible,
+body.yaoqian label:focus-within { outline: 2px solid #8e3118; outline-offset: 3px; }
+
+/* ---------- 整页背景：从顶到底连续铺满 ---------- */
+body.yaoqian .desk {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #f4e4cd url("图片/朱雀摇签/yaoqian-bg.webp") center top / cover no-repeat;
+}
+body.yaoqian .aux {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(173, 93, 55, .34) transparent;
+  padding: calc(44px + env(safe-area-inset-top)) 0 0;
+}
+body.yaoqian .aux::-webkit-scrollbar { width: 4px; }
+body.yaoqian .aux::-webkit-scrollbar-thumb { background: rgba(173, 93, 55, .34); border-radius: 2px; }
+
+/* ---------- 主视觉 ---------- */
+body.yaoqian .yq-hero { position: relative; text-align: center; }
+body.yaoqian .yq-hero-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+
+body.yaoqian .yq-title {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  width: min(76vw, 306px);
+  height: clamp(44px, 13.4vw, 54px);
+  margin: -22px auto 0;
+  border: 1.5px solid #c69455;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff8e7 0%, #faeccf 100%);
+  box-shadow:
+    0 0 0 3px #fff6e4,
+    0 0 0 4px #c6945566,
+    0 4px 12px #6b371c33,
+    inset 0 0 0 3px #fffaf0,
+    inset 0 0 0 4px #d6a46599;
+  color: #8c3019;
+  font-size: clamp(25px, 7.7vw, 33px);
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #fff9ec;
+}
+body.yaoqian .yq-title::before,
+body.yaoqian .yq-title::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #b57a39;
+  border-radius: 1px;
+  background: #fbf0d7;
+  transform: rotate(45deg);
+  box-shadow: inset 0 0 0 1px #fffaf0;
+}
+body.yaoqian .yq-verse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: fit-content;
+  margin: 2px auto 0;
+  padding: 3px 16px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(255, 246, 229, .92) 0%, rgba(255, 246, 229, .78) 55%, rgba(255, 246, 229, 0) 100%);
+  color: #5e3f28;
+  font-size: clamp(12px, 3.7vw, 15px);
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #fff8e8, 0 0 8px #fff4dc;
+}
+body.yaoqian .yq-verse::before { content: "—◇"; color: #a56d2f; font-size: .85em; letter-spacing: 0; }
+body.yaoqian .yq-verse::after { content: "◇—"; color: #a56d2f; font-size: .85em; letter-spacing: 0; }
+
+/* ---------- 签法大卡 ---------- */
+body.yaoqian .yq-card {
+  position: relative;
+  width: calc(100% - 26px);
+  margin: 10px auto 0;
+  padding: 12px 16px 14px;
+  border: 1.5px solid #c69455;
+  border-radius: 24px;
+  background: linear-gradient(153deg, #fff9eaF2 0%, #fcf1ddee 58%, #fff8e9f0 100%);
+  box-shadow:
+    0 0 0 2px #fff8e9,
+    0 0 0 3px #c6945555,
+    0 5px 18px #5b341f22,
+    inset 0 0 0 2px #fffaf0;
+}
+body.yaoqian .yq-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: #7b2e18;
+  font-size: clamp(17px, 4.7vw, 20px);
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1.3;
+}
+body.yaoqian .yq-section-label::before {
+  content: "❖";
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1em;
+  color: #ad7c3d;
+  font-size: .82em;
+  letter-spacing: 0;
+  line-height: 1;
+}
+body.yaoqian .yq-ask { margin-top: 9px; }
+
+/* 选择签法：大衍签法 / 简签 */
+body.yaoqian .yq-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+body.yaoqian .yq-method {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: clamp(44px, 12.4vw, 50px);
+  padding: 0 8px;
+  border: 1.5px solid #d8b48b;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0 0%, #fdf4e4 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 3px #6f4a2c12;
+  color: #6b4a35;
+  font-size: clamp(16px, 4.7vw, 20px);
+  letter-spacing: 2px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .22s, box-shadow .22s, background .22s, color .22s;
+}
+body.yaoqian .yq-method input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+body.yaoqian .yq-method::before {
+  content: "";
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border: 1.6px solid #bd9869;
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 3px #fffaf0;
+}
+body.yaoqian .yq-method:has(input:checked) {
+  border-color: #d38d62;
+  background: linear-gradient(180deg, #fce7d1 0%, #fbdfc2 100%);
+  box-shadow: inset 0 1px 0 #fff9ec, 0 1px 5px #86401f23;
+  color: #873018;
+  font-weight: 600;
+}
+body.yaoqian .yq-method:has(input:checked)::before {
+  border-color: #b45932;
+  background: #b04725;
+  box-shadow: inset 0 0 0 3px #ffefd9;
+}
+body.yaoqian .yq-ic { flex: none; width: 25px; height: 25px; display: block; }
+body.yaoqian .yq-method:not(:has(input:checked)) .yq-ic { color: #9a7052; }
+
+body.yaoqian .yq-desc {
+  margin: 0 auto 0;
+  padding: 0 6px;
+  color: #60412e;
+  font-size: clamp(12.5px, 3.5vw, 15px);
+  line-height: 1.75;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+/* 所占之事 */
+body.yaoqian .yq-input {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0 42px 0 16px;
+  border: 1.5px solid #d3b38c;
+  border-radius: 25px;
+  background-color: #fffaf2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20l4.5-1 10-10-3.5-3.5-10 10L4 20z' fill='none' stroke='%23824927' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M13.6 6.8l3.6 3.6M4.6 19.4l1.4-4' fill='none' stroke='%23824927' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
+  background-size: 21px 21px;
+  box-shadow: inset 0 1px 4px #8f6a3b1c;
+  color: #43281a;
+  font: inherit;
+  font-size: clamp(15px, 4.2vw, 18px);
+  letter-spacing: 1.5px;
+  outline: none;
+  color-scheme: light;
+}
+body.yaoqian .yq-input::placeholder { color: #9a8168; opacity: 1; letter-spacing: 1.5px; }
+body.yaoqian .yq-input:focus { border-color: #c08d5d; box-shadow: 0 0 0 3px #d9a16e33; }
+
+/* ---------- 摇签主按钮 ---------- */
+body.yaoqian .yq-main {
+  position: relative;
+  display: block;
+  width: min(70vw, 282px);
+  height: clamp(54px, 15.8vw, 64px);
+  margin: 10px auto 0;
+  padding: 0 0 0 12px;
+  border: 2px solid #c9924e;
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse at 50% 18%, #d7684c 0%, transparent 56%),
+    linear-gradient(180deg, #b44525 0%, #9a3018 48%, #7e2110 100%);
+  box-shadow:
+    0 0 0 2px #fdf0d8,
+    0 0 0 3px #c9924e66,
+    0 5px 14px #5b211344,
+    inset 0 0 0 2px #f0c47b88,
+    inset 0 0 24px #3e0f0aaa;
+  color: #fff0c8;
+  font-family: inherit;
+  font-size: clamp(23px, 6.4vw, 30px);
+  font-weight: 600;
+  letter-spacing: 12px;
+  line-height: 1;
+  text-shadow: 0 2px 5px #5f1609;
+  cursor: pointer;
+  transition: filter .22s, transform .22s, box-shadow .22s;
+}
+body.yaoqian .yq-main::before {
+  content: "✦";
+  position: absolute;
+  left: 50%;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #c9924e;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fffdf2 0%, #ffe8ae 52%, #e2ab5e 100%);
+  box-shadow: 0 0 0 2px #fff5df, 0 0 12px #ffd890, 0 2px 4px #6a351d33;
+  color: #9a3d1c;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+body.yaoqian .yq-main:hover { filter: brightness(1.06); }
+body.yaoqian .yq-main:active { transform: translateY(1px) scale(.995); }
+@keyframes yqTap { 0% { transform: scale(1); } 35% { transform: scale(.97); } 100% { transform: scale(1); } }
+body.yaoqian .yq-main.is-tapped { animation: yqTap .28s ease; }
+
+/* ---------- 底部提示 ---------- */
+body.yaoqian .yq-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 8px auto 0;
+  color: #5c3d28;
+  font-size: clamp(12px, 3.6vw, 14px);
+  letter-spacing: 1.5px;
+  line-height: 1.5;
+  text-shadow: 0 1px 0 #fff7e5, 0 0 8px #fff7e5;
+}
+body.yaoqian .yq-hint-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #b28750;
+  border-radius: 50%;
+  color: #95602f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+body.yaoqian .yq-hint-line {
+  flex: none;
+  width: clamp(22px, 7vw, 40px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b28750);
+}
+body.yaoqian .yq-hint-line:last-child { transform: scaleX(-1); }
+
+/* ---------- 统一顶部栏：米白 + 暖金（同青龙规范） ---------- */
+body.yaoqian .east-nav-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  padding: 0 26px !important;
+  border: 1.5px solid #c69455 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #fff8e7 0%, #f7ecd3 100%) !important;
+  box-shadow: 0 0 0 2px #fff6e4, 0 0 0 3px #c6945555, 0 3px 8px #6b371c2b !important;
+  color: #7b2e18 !important;
+  font-size: clamp(14px, 4vw, 17px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 4px !important;
+  text-shadow: 0 1px 0 #fff9ec !important;
+}
+body.yaoqian .east-nav-link:hover {
+  border-color: #b37a38 !important;
+  color: #5e1f0e !important;
+  box-shadow: 0 0 0 2px #fff6e4, 0 0 0 3px #c6945577, 0 4px 10px #6b371c33 !important;
+}
+body.yaoqian :is(.world-switch--east, #birdThemeToggle) {
+  border: 1.5px solid #c69455 !important;
+  background: linear-gradient(160deg, #fff9e9 0%, #f5e5c8 100%) !important;
+  box-shadow: 0 0 0 2px #fff6e4, 0 0 0 3px #c6945544, 0 3px 8px #6b371c26 !important;
+  color: #7b3d22 !important;
+}
+body.yaoqian #birdThemeToggle { color: #7b3d22 !important; }
+
+@media (max-width: 360px) {
+  body.yaoqian .yq-method { gap: 5px; padding: 0 4px; font-size: 15px; }
+  body.yaoqian .yq-method::before { width: 15px; height: 15px; }
+  body.yaoqian .yq-ic { width: 21px; height: 21px; }
+  body.yaoqian .yq-verse { letter-spacing: 1px; }
+}

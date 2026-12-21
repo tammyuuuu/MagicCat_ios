@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN" data-bird-theme="paper">
+<head>
+<script src="last_visit.js" defer></script>
+<script src="phone_layout.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/webp" sizes="192x192" href="icons/icon-192.webp?v=icon1">
+<link rel="icon" type="image/webp" sizes="512x512" href="icons/icon-512.webp?v=icon1">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.webp?v=icon1">
+<meta name="apple-mobile-web-app-title" content="魔法猫">
+<meta name="theme-color" content="#eef1ec">
+<title>白虎 · 灵棋 · 魔法猫</title>
+<link rel="stylesheet" href="world_switch.css">
+<link rel="stylesheet" href="east_nav.css">
+<link rel="stylesheet" href="top_nav.css">
+<link rel="stylesheet" href="bird_themes.css">
+<link rel="stylesheet" href="lingqi.css">
+<link rel="stylesheet" href="magic_archive_panel.css">
+<script src="pwa.js" defer></script>
+<script src="east_nav.js"></script>
+</head>
+<body class="lingqi" data-world="east">
+<script src="world_switch.js"></script>
+<main class="desk">
+  <div class="aux">
+    <!-- 白虎 · 灵棋 主视觉（参考图主视觉，已去参考图左上挂饰） -->
+    <header class="lq-hero">
+      <img class="lq-hero-art" src="图片/白虎灵棋/lingqi-hero.webp" width="867" height="754" alt="白虎立于雪山云海之上，前有香炉与灵棋棋盘">
+      <h1 class="lq-title">白虎 · 灵棋</h1>
+      <p class="lq-verse">运筹帷幄 · 决断吉凶</p>
+    </header>
+
+    <section class="lq-card" aria-label="灵棋">
+      <div class="lq-section-label">占卜方式</div>
+      <div class="lq-methods" role="radiogroup" aria-label="占卜方式">
+        <label class="lq-method">
+          <input type="radio" name="lingqi-method" value="lingqi" checked>
+          <svg class="lq-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="14.4" rx="7.2" ry="4.2" fill="currentColor" opacity=".28"/><ellipse cx="12" cy="12.3" rx="7.2" ry="4.5" fill="#fbf8ea" stroke="currentColor" stroke-width="1.4"/><ellipse cx="12" cy="12.3" rx="3.1" ry="1.9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+          <span>灵棋占卜</span>
+        </label>
+        <label class="lq-method">
+          <input type="radio" name="lingqi-method" value="board">
+          <svg class="lq-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M3 14.5h18M9 3.5v17M15 3.5v17"/><circle cx="12" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+          <span>棋盘推演</span>
+        </label>
+      </div>
+      <p class="lq-desc">以灵棋布局，推演吉凶，洞察先机。</p>
+      <div class="lq-section-label lq-ask">所占之事</div>
+      <input type="text" id="lingqiQuestion" class="lq-input" maxlength="40" placeholder="请输入您想占卜的事情..." aria-label="所占之事">
+    </section>
+
+    <button class="lq-main" id="lingqiBtn" type="button" aria-label="起卦">起 卦</button>
+    <div class="lq-hint"><span class="lq-hint-line" aria-hidden="true"></span><span class="lq-hint-mark" aria-hidden="true">!</span><span>静心凝神，方得良卦。</span><span class="lq-hint-line" aria-hidden="true"></span></div>
+  </div>
+</main>
+
+<!-- 东玄顶部导航 -->
+<div class="east-nav">
+  <a class="east-nav-link" href="wish_ios.html" aria-label="玄鸟占卜桌，切换到太虚灵境">玄鸟占卜桌</a>
+</div>
+<div class="bird-palette" role="group" aria-label="四象功能" hidden></div>
+
+<script src="ling_rules.js"></script>
+<script src="quiet_rules.js"></script>
+<script src="magic_store.js"></script>
+<script src="magic_archive_data.js"></script>
+<script src="magic_archive.js"></script>
+<script src="magic_backup.js"></script>
+<script src="magic_settings.js"></script>
+<script src="magic_archive_panel.js"></script>
+<script src="lingqi.js"></script>
+</body>
+</html>

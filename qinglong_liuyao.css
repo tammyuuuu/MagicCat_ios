@@ -1,0 +1,479 @@
+/* ============================================================
+   玄鸟占卜桌 · 青龙（apricot）主题 — 六爻起卦首页 UI 优化
+   青绿 · 香槟金 · 米白。仅在 html[data-bird-theme="apricot"] 下生效。
+   ============================================================ */
+
+/* 新增结构默认不显示，只在青龙主题出现 */
+.ql-hero, .ql-hint, .ql-label-apricot { display: none !important; }
+html[data-bird-theme="apricot"] .ql-hero { display: block !important; }
+html[data-bird-theme="apricot"] .ql-hint { display: flex !important; }
+html[data-bird-theme="apricot"] .ql-label-apricot { display: inline !important; }
+html[data-bird-theme="apricot"] .ql-label-default { display: none !important; }
+
+html[data-bird-theme="apricot"] .desk {
+  background: #eef2e4 url("图片/玄鸟/qinglong_liuyao_bg.webp") center top / cover no-repeat !important;
+}
+
+/* 成卦结果页仍用淡米白纸底压住整页山水，排盘文字才读得清（只收起卦首页展示全幅） */
+html[data-bird-theme="apricot"] body.chart-mode .desk {
+  background:
+    linear-gradient(rgba(248, 246, 232, .88), rgba(247, 247, 233, .9)),
+    url("图片/玄鸟/qinglong_liuyao_bg.webp") center top / cover no-repeat !important;
+}
+
+html[data-bird-theme="apricot"] .aux {
+  padding: calc(44px + env(safe-area-inset-top)) 0 0 !important;
+}
+
+/* ---------- 主视觉 ---------- */
+html[data-bird-theme="apricot"] .ql-hero { position: relative !important; text-align: center !important; }
+
+html[data-bird-theme="apricot"] .ql-hero-art {
+  display: block !important;
+  width: 100% !important;
+  height: 305px !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  pointer-events: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 24px), transparent 100%) !important;
+}
+
+html[data-bird-theme="apricot"] .ql-title {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 11px !important;
+  width: min(76vw, 306px) !important;
+  height: clamp(44px, 13.4vw, 54px) !important;
+  margin: -22px auto 0 !important;
+  border: 1.5px solid #c4a058 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #fffdf2 0%, #fbf5df 100%) !important;
+  box-shadow:
+    0 0 0 3px #fffbf0,
+    0 0 0 4px #b8944e66,
+    0 4px 12px #6b51272e,
+    inset 0 0 0 3px #fffef7,
+    inset 0 0 0 4px #d9bd7c99 !important;
+  color: #1e5b49 !important;
+  font-size: clamp(25px, 7.7vw, 33px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 3px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 0 #fffef3 !important;
+}
+html[data-bird-theme="apricot"] .ql-title::before,
+html[data-bird-theme="apricot"] .ql-title::after {
+  content: "" !important;
+  flex: none !important;
+  width: 9px !important;
+  height: 9px !important;
+  border: 2px solid #bd9950 !important;
+  border-radius: 1px !important;
+  background: #f3ecd2 !important;
+  transform: rotate(45deg) !important;
+  box-shadow: inset 0 0 0 1px #fffef6 !important;
+}
+
+html[data-bird-theme="apricot"] .ql-verse {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  width: fit-content !important;
+  margin: 2px auto 0 !important;
+  padding: 3px 16px !important;
+  border-radius: 999px !important;
+  background: radial-gradient(ellipse at center, rgba(250, 248, 235, .92) 0%, rgba(250, 248, 235, .78) 55%, rgba(250, 248, 235, 0) 100%) !important;
+  color: #4d4b2e !important;
+  font-size: clamp(12px, 3.7vw, 15px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 2.5px !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 0 #fffdf0, 0 0 8px #fffcef !important;
+}
+html[data-bird-theme="apricot"] .ql-verse::before { content: "—◇" !important; color: #a98b4d !important; font-size: .85em !important; letter-spacing: 0 !important; }
+html[data-bird-theme="apricot"] .ql-verse::after { content: "◇—" !important; color: #a98b4d !important; font-size: .85em !important; letter-spacing: 0 !important; }
+
+/* ---------- 起卦表单大卡 ---------- */
+html[data-bird-theme="apricot"] .ql-card {
+  position: relative !important;
+  width: calc(100% - 26px) !important;
+  margin: 10px auto 0 !important;
+  padding: 12px 16px 14px !important;
+  border: 1.5px solid #c4a058 !important;
+  border-radius: 24px !important;
+  background: linear-gradient(153deg, #fffdf5f2 0%, #faf4e3ee 58%, #fffdf4f0 100%) !important;
+  box-shadow:
+    0 0 0 2px #fffdf5,
+    0 0 0 3px #c4a05855,
+    0 5px 18px #59441f1f,
+    inset 0 0 0 2px #fffef8 !important;
+}
+
+html[data-bird-theme="apricot"] .ql-card .panel-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  color: #1d5646 !important;
+  font-size: clamp(17px, 4.7vw, 20px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 3px !important;
+  line-height: 1.3 !important;
+}
+html[data-bird-theme="apricot"] .ql-card .panel-title::before {
+  content: "❖" !important;
+  flex: none !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 1.15em !important;
+  height: 1em !important;
+  color: #ae8a48 !important;
+  font-size: .82em !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+}
+html[data-bird-theme="apricot"] .ql-card .panel-title::after { display: none !important; }
+
+/* 旧「起卦方式」小标已并入上面的主选项，不再重复 */
+html[data-bird-theme="apricot"] .ql-card .ql-method-label { display: none !important; }
+
+html[data-bird-theme="apricot"] .ql-ask-label { margin-top: 9px !important; }
+
+/* ---------- 起卦方式：三钱 / 蓍草 ---------- */
+html[data-bird-theme="apricot"] .shiji-switch {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  margin: 0 0 4px !important;
+}
+html[data-bird-theme="apricot"] .sj-btn {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: clamp(44px, 12.4vw, 50px) !important;
+  padding: 0 8px !important;
+  border: 1.5px solid #d6c69f !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #fffef8 0%, #fbf7e9 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 3px #6f5a2c12 !important;
+  color: #46533f !important;
+  font: inherit !important;
+  font-size: clamp(16px, 4.7vw, 20px) !important;
+  letter-spacing: 2px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  transition: border-color .22s, box-shadow .22s, background .22s, color .22s !important;
+}
+html[data-bird-theme="apricot"] .sj-btn::before {
+  content: "" !important;
+  flex: none !important;
+  width: 17px !important;
+  height: 17px !important;
+  border: 1.6px solid #b89c62 !important;
+  border-radius: 50% !important;
+  background: #fffdf6 !important;
+  box-shadow: inset 0 0 0 3px #fffdf6 !important;
+}
+html[data-bird-theme="apricot"] .sj-btn.active {
+  border-color: #7fa689 !important;
+  background: linear-gradient(180deg, #eaf1de 0%, #dfeccd 100%) !important;
+  box-shadow: inset 0 1px 0 #fffef5, 0 1px 5px #4b6d5523 !important;
+  color: #1c5847 !important;
+  font-weight: 600 !important;
+}
+html[data-bird-theme="apricot"] .sj-btn.active::before {
+  border-color: #8b9d63 !important;
+  background: #8c9b60 !important;
+  box-shadow: inset 0 0 0 3px #f7f6e7 !important;
+}
+html[data-bird-theme="apricot"] .sj-btn svg { width: 30px !important; height: 30px !important; }
+html[data-bird-theme="apricot"] .sj-btn .yarrow-art { width: 28px !important; height: 30px !important; }
+html[data-bird-theme="apricot"] .sj-btn .yarrow-art i { width: 2px !important; height: 26px !important; }
+html[data-bird-theme="apricot"] .sj-btn .yarrow-art i:nth-child(even) { height: 21px !important; }
+
+/* ---------- 三钱落币区 ---------- */
+html[data-bird-theme="apricot"] .coins-stage {
+  min-height: 0 !important;
+  padding: 2px 0 0 !important;
+  gap: 14px !important;
+}
+html[data-bird-theme="apricot"] .coin-item { gap: 3px !important; }
+html[data-bird-theme="apricot"] .coins-stage .coin { width: 50px !important; height: 50px !important; }
+html[data-bird-theme="apricot"] .coins-stage .coin-mark { width: 42px !important; height: 42px !important; }
+html[data-bird-theme="apricot"] .coins-stage .coin-face { height: 12px !important; }
+
+/* ---------- 原起卦方式细选：三枚铜钱 / 时间起卦 ---------- */
+html[data-bird-theme="apricot"] .method-options {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 2px !important;
+  margin: 0 !important;
+}
+html[data-bird-theme="apricot"] .method-options label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 3px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: #73795d !important;
+  font-size: 12px !important;
+  letter-spacing: 1.5px !important;
+  line-height: 1.5 !important;
+  transition: color .2s, background .2s !important;
+}
+html[data-bird-theme="apricot"] .method-options label:has(input:checked) {
+  border-color: #cbb784 !important;
+  background: #f3edda !important;
+  color: #2e5a46 !important;
+  box-shadow: none !important;
+}
+html[data-bird-theme="apricot"] .method-options input { accent-color: #7d925c !important; width: 12px !important; height: 12px !important; }
+
+html[data-bird-theme="apricot"] .time-fields {
+  margin: 8px 0 2px !important;
+  padding: 9px 12px !important;
+  border: 1px dashed #cdbd96 !important;
+  border-radius: 12px !important;
+  background: #fffdf5d8 !important;
+}
+html[data-bird-theme="apricot"] .time-fields .trow { color: #626d59 !important; font-size: 12px !important; }
+html[data-bird-theme="apricot"] .time-fields input {
+  border: 1px solid #c8b78e !important;
+  border-radius: 8px !important;
+  background: #fffdf8 !important;
+  color: #2f5445 !important;
+  color-scheme: light !important;
+}
+html[data-bird-theme="apricot"] .time-fields .mini-btn,
+html[data-bird-theme="apricot"] .sound-row .mini-btn {
+  border: 1px solid #c9b784 !important;
+  border-radius: 999px !important;
+  background: #fffdf5 !important;
+  color: #56604a !important;
+  box-shadow: 0 1px 2px #6f5a2c10 !important;
+}
+
+/* ---------- 蓍草模式 ---------- */
+html[data-bird-theme="apricot"] .ql-yarrow-label { margin-top: 2px !important; }
+html[data-bird-theme="apricot"] .y-modes { gap: 8px !important; margin-bottom: 4px !important; }
+html[data-bird-theme="apricot"] .y-modes label {
+  border: 1.5px solid #d6c69f !important;
+  border-radius: 999px !important;
+  background: #fffdf7 !important;
+  color: #55604c !important;
+  font-size: 13px !important;
+  letter-spacing: 2px !important;
+}
+html[data-bird-theme="apricot"] .y-modes label:has(input:checked) {
+  border-color: #7fa689 !important;
+  background: #e2eed4 !important;
+  color: #1c5847 !important;
+  box-shadow: none !important;
+}
+html[data-bird-theme="apricot"] .y-modes input { accent-color: #7d925c !important; }
+html[data-bird-theme="apricot"] .y-note { color: #6e7a60 !important; font-size: 11px !important; }
+
+/* ---------- 所占之事 ---------- */
+html[data-bird-theme="apricot"] .question-input {
+  width: 100% !important;
+  height: 46px !important;
+  margin: 0 !important;
+  padding: 0 42px 0 16px !important;
+  border: 1.5px solid #d2c39d !important;
+  border-radius: 25px !important;
+  background-color: #fffef8 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20l4.5-1 10-10-3.5-3.5-10 10L4 20z' fill='none' stroke='%235a7a62' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M13.6 6.8l3.6 3.6M4.6 19.4l1.4-4' fill='none' stroke='%235a7a62' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 15px center !important;
+  background-size: 21px 21px !important;
+  box-shadow: inset 0 1px 4px #8f7c4c1c !important;
+  color: #214a3d !important;
+  font: inherit !important;
+  font-size: clamp(15px, 4.2vw, 18px) !important;
+  letter-spacing: 1.5px !important;
+  outline: none !important;
+  color-scheme: light !important;
+}
+html[data-bird-theme="apricot"] .question-input::placeholder { color: #8d917c !important; opacity: 1 !important; letter-spacing: 1.5px !important; }
+html[data-bird-theme="apricot"] .question-input:focus { border-color: #8fa882 !important; box-shadow: 0 0 0 3px #9fbb8a33 !important; }
+
+/* ---------- 起卦按钮 ---------- */
+html[data-bird-theme="apricot"] .cast-btn {
+  position: relative !important;
+  display: block !important;
+  width: min(70vw, 282px) !important;
+  height: clamp(54px, 15.8vw, 64px) !important;
+  margin: 10px auto 0 !important;
+  padding: 0 0 0 12px !important;
+  border: 2px solid #c7a257 !important;
+  border-radius: 999px !important;
+  background:
+    radial-gradient(ellipse at 50% 20%, #4f9a82 0%, transparent 55%),
+    linear-gradient(180deg, #2d7865 0%, #1e6152 48%, #154c41 100%) !important;
+  box-shadow:
+    0 0 0 2px #fdf8e8,
+    0 0 0 3px #c7a25755,
+    0 5px 14px #1e4b3d44,
+    inset 0 0 0 2px #e7cf8877,
+    inset 0 0 24px #0d3b32aa !important;
+  color: #f8ecc8 !important;
+  font-family: inherit !important;
+  font-size: clamp(23px, 6.4vw, 30px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 12px !important;
+  line-height: 1 !important;
+  text-shadow: 0 2px 5px #0d352c !important;
+  cursor: pointer !important;
+  transition: filter .22s, transform .22s, box-shadow .22s !important;
+}
+html[data-bird-theme="apricot"] .cast-btn::before {
+  content: "☯" !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: -15px !important;
+  width: 30px !important;
+  height: 30px !important;
+  transform: translateX(-50%) !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 1.5px solid #c7a257 !important;
+  border-radius: 50% !important;
+  background: #fbf4dc !important;
+  box-shadow: 0 0 0 2px #fdf9ec, 0 2px 4px #5e4a2033 !important;
+  color: #16523f !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+}
+html[data-bird-theme="apricot"] .cast-btn:hover:not(:disabled) {
+  filter: brightness(1.06) !important;
+  box-shadow:
+    0 0 0 2px #fdf8e8,
+    0 0 0 3px #c7a25766,
+    0 7px 18px #1e4b3d55,
+    inset 0 0 0 2px #e7cf8899,
+    inset 0 0 24px #0d3b32aa !important;
+}
+html[data-bird-theme="apricot"] .cast-btn:active:not(:disabled) { transform: translateY(1px) scale(.995) !important; }
+html[data-bird-theme="apricot"] .cast-btn:disabled { opacity: .55 !important; cursor: not-allowed !important; }
+
+/* ---------- 底部提示 / 状态 / 音效 ---------- */
+html[data-bird-theme="apricot"] .ql-hint {
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  margin: 8px auto 0 !important;
+  color: #514d33 !important;
+  font-size: clamp(12px, 3.6vw, 14px) !important;
+  letter-spacing: 1.5px !important;
+  line-height: 1.5 !important;
+  text-shadow: 0 1px 0 #fffdf3, 0 0 8px #fffdf3 !important;
+}
+html[data-bird-theme="apricot"] .ql-hint .ql-hint-mark {
+  flex: none !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  border: 1.5px solid #b2975b !important;
+  border-radius: 50% !important;
+  color: #8b7441 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+html[data-bird-theme="apricot"] .ql-hint .ql-hint-line {
+  flex: none !important;
+  width: clamp(22px, 7vw, 40px) !important;
+  height: 1px !important;
+  background: linear-gradient(90deg, transparent, #b2975b) !important;
+}
+html[data-bird-theme="apricot"] .ql-hint .ql-hint-line:last-child { transform: scaleX(-1) !important; }
+
+html[data-bird-theme="apricot"] .cast-note {
+  margin: 4px auto 0 !important;
+  padding: 0 24px !important;
+  max-width: 360px !important;
+  color: #6f775f !important;
+  font-size: 11px !important;
+  letter-spacing: 1.5px !important;
+  line-height: 1.7 !important;
+  text-align: center !important;
+  min-height: 18px !important;
+  text-shadow: 0 1px 0 #fffdf3 !important;
+}
+html[data-bird-theme="apricot"] .sound-row { margin-top: 0 !important; text-align: center !important; }
+html[data-bird-theme="apricot"] .sound-row .mini-btn { padding: 3px 11px !important; font-size: 10px !important; letter-spacing: 2px !important; }
+
+/* ---------- 统一顶部栏：米白 + 香槟金 ---------- */
+html[data-bird-theme="apricot"] body .east-nav-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  padding: 0 26px !important;
+  border: 1.5px solid #c4a058 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #fffdf3 0%, #f8f1db 100%) !important;
+  box-shadow: 0 0 0 2px #fffcf1, 0 0 0 3px #c4a05855, 0 3px 8px #6b53252b !important;
+  color: #1d5746 !important;
+  font-size: clamp(14px, 4vw, 17px) !important;
+  font-weight: 600 !important;
+  letter-spacing: 4px !important;
+  text-shadow: 0 1px 0 #fffef3 !important;
+}
+html[data-bird-theme="apricot"] body .east-nav-link:hover {
+  border-color: #b18f47 !important;
+  color: #143f33 !important;
+  box-shadow: 0 0 0 2px #fffcf1, 0 0 0 3px #c4a05877, 0 4px 10px #6b532533 !important;
+}
+html[data-bird-theme="apricot"] body :is(.world-switch--east, #birdThemeToggle) {
+  border: 1.5px solid #c4a058 !important;
+  background: linear-gradient(160deg, #fffdf4 0%, #f4ecd5 100%) !important;
+  box-shadow: 0 0 0 2px #fffcf1, 0 0 0 3px #c4a05844, 0 3px 8px #6b532526 !important;
+  color: #3f6a56 !important;
+}
+html[data-bird-theme="apricot"] body #birdThemeToggle { color: #3f6a56 !important; }
+
+/* 卦录挂件：复用参考图里的青龙玉坠位置，本身仍是可点的卦录入口 */
+html[data-bird-theme="apricot"] body #recProp {
+  top: calc(50px + env(safe-area-inset-top)) !important;
+  left: 16px !important;
+  width: 50px !important;
+  height: 122px !important;
+  z-index: 2700 !important;
+}
+html[data-bird-theme="apricot"] body #recProp img { opacity: 0 !important; width: 50px !important; height: 122px !important; }
+html[data-bird-theme="apricot"] body #recProp:focus-visible { outline: 2px solid #2f6e61 !important; outline-offset: 2px !important; border-radius: 20px !important; }
+
+@media (max-width: 360px) {
+  html[data-bird-theme="apricot"] .sj-btn { gap: 5px !important; padding: 0 4px !important; font-size: 15px !important; }
+  html[data-bird-theme="apricot"] .sj-btn::before { width: 15px !important; height: 15px !important; }
+  html[data-bird-theme="apricot"] .sj-btn svg { width: 26px !important; height: 26px !important; }
+  html[data-bird-theme="apricot"] .sj-btn .yarrow-art { width: 24px !important; height: 28px !important; }
+  html[data-bird-theme="apricot"] .sj-btn .yarrow-art i { height: 24px !important; }
+  html[data-bird-theme="apricot"] .sj-btn .yarrow-art i:nth-child(even) { height: 19px !important; }
+  html[data-bird-theme="apricot"] .method-options label { padding: 3px 6px !important; font-size: 11px !important; letter-spacing: 1px !important; }
+  html[data-bird-theme="apricot"] .ql-verse { letter-spacing: 1px !important; }
+}
