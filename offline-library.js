@@ -74,6 +74,23 @@
     await takeSlot();
     try { return await task(); } finally { freeSlot(); }
   }
+  // Readiness checks have their own small pool: a CHECK_ART_BATCH must never
+  // hold one of the download slots above.
+  const CHECK_CONCURRENT = 2;
+  let activeCheckSlots = 0;
+  const checkSlotQueue = [];
+  function takeCheckSlot() {
+    if (activeCheckSlots < CHECK_CONCURRENT) { activeCheckSlots++; return Promise.resolve(); }
+    return new Promise(resolve => checkSlotQueue.push(resolve));
+  }
+  function freeCheckSlot() {
+    const next = checkSlotQueue.shift();
+    if (next) next(); else activeCheckSlots--;
+  }
+  async function withCheckSlot(task) {
+    await takeCheckSlot();
+    try { return await task(); } finally { freeCheckSlot(); }
+  }
   function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
   function bounded(promise, ms, message) {
@@ -156,7 +173,7 @@
     const starts = [];
     for (let start = 0; start < group.files.length; start += CHUNK) starts.push(start);
     try {
-      const results = await Promise.all(starts.map(start => withSlot(() => checkArtBatch(controller,
+      const results = await Promise.all(starts.map(start => withCheckSlot(() => checkArtBatch(controller,
         group.files.slice(start, start + CHUNK).map(file => ({url: new URL(file.url, base).href, sha256: file.sha256}))))));
       for (let bucket = 0; bucket < starts.length; bucket++)
         for (let offset = 0; offset < results[bucket].length; offset++)
@@ -168,18 +185,24 @@
       await Promise.all(Array.from({length: 4}, async () => {
         while (cursor < group.files.length) {
           const index = cursor++;
-          const result = await withSlot(() => checkOrDownload(controller, group.files[index], 'CHECK_ART'));
+          const result = await withCheckSlot(() => checkOrDownload(controller, group.files[index], 'CHECK_ART'));
           if (result.reused) ready.add(index);
         }
       }));
       return ready;
     }
   }
-  async function downloadWithRetry(controller, file) {
+  // Each attempt takes its own slot: a failing image waits out its backoff
+  // without holding a download slot, so one bad file cannot stall the pool.
+  async function downloadWithRetry(controller, file, isStopped) {
     let lastError;
     for (let attempt = 0; attempt <= RETRY_LIMIT; attempt++) {
-      try { return await checkOrDownload(controller, file, 'CACHE_ART'); }
-      catch (error) {
+      if (isStopped?.()) return null;
+      try {
+        const result = await withSlot(() => isStopped?.() ? null : checkOrDownload(controller, file, 'CACHE_ART'));
+        if (result === null) return null;
+        return result;
+      } catch (error) {
         lastError = error;
         if (attempt < RETRY_LIMIT) await delay(300 * (attempt + 1));
       }
@@ -249,6 +272,33 @@
     floating.textContent = text;
     floating.hidden = !text;
   }
+  // Progress text is coalesced to at most one write per 250ms: with ~800
+  // images, an aria-live text node written per file forces a layout and an
+  // announcement for every single image.
+  const PROGRESS_INTERVAL = 250;
+  function flushProgress(state) {
+    state.progress.value = state.verified.size;
+    state.status.textContent = '下载中 ' + state.verified.size + '/' + state.group.files.length + ' · 失败 ' + state.fail;
+    updateFloating();
+  }
+  function scheduleProgress(state) {
+    if (!state.progressAt || Date.now() - state.progressAt >= PROGRESS_INTERVAL) {
+      state.progressAt = Date.now();
+      flushProgress(state);
+      return;
+    }
+    if (state.progressTimer) return;
+    state.progressTimer = setTimeout(() => {
+      state.progressTimer = 0;
+      state.progressAt = Date.now();
+      flushProgress(state);
+    }, PROGRESS_INTERVAL);
+  }
+  function stopProgress(state) {
+    if (state.progressTimer) clearTimeout(state.progressTimer);
+    state.progressTimer = 0;
+    state.progressAt = 0;
+  }
   function applyReady(state, ready) {
     state.verified = ready;
     const total = state.group.files.length;
@@ -267,6 +317,7 @@
     applyReady(state, ready);
   }
   async function checkDeck(state) {
+    if (state.running) return;
     const checkId = ++state.checkId;
     try {
       const local = await scanLocal(state.group);
@@ -300,6 +351,7 @@
   async function startDeck(state) {
     if (state.running) return;
     state.running = true;
+    state.checkId++;
     state.paused = false;
     state.fail = 0;
     hasDownloadActivity = true;
@@ -318,21 +370,24 @@
     }
     setCoreGate(core);
     const controller = core.controller;
-    await Promise.all(state.group.files.map((file, index) => withSlot(async () => {
+    state.status.setAttribute('aria-live', 'off');
+    await Promise.all(state.group.files.map(async (file, index) => {
       if (state.paused || state.verified.has(index)) return;
       try {
-        await downloadWithRetry(controller, file);
+        const result = await downloadWithRetry(controller, file, () => state.paused);
+        if (result === null) return;
         state.verified.add(index);
-        state.progress.value = state.verified.size;
-        state.status.textContent = '下载中 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail;
-        updateFloating();
+        scheduleProgress(state);
       } catch (error) {
         if (state.paused) return;
         state.fail++;
-        state.status.textContent = '下载中 ' + state.verified.size + '/' + total + ' · 失败 ' + state.fail;
+        scheduleProgress(state);
       }
-    })));
+    }));
     state.running = false;
+    stopProgress(state);
+    state.status.setAttribute('aria-live', 'polite');
+    state.progress.value = state.verified.size;
     state.button.dataset.complete = String(state.verified.size === total);
     state.button.disabled = state.verified.size === total;
     if (state.paused) {
@@ -381,7 +436,7 @@
       row.append(title, status, progress, button); rows.append(row);
       status.textContent = '正在核对本机图片，可直接点击下载 / 补齐'; button.disabled = false;
       button.dataset.complete = 'false';
-      const state = {group, size, status, progress, button, running: false, paused: false, verified: new Set(), fail: 0, checkId: 0};
+      const state = {group, size, status, progress, button, running: false, paused: false, verified: new Set(), fail: 0, checkId: 0, progressTimer: 0, progressAt: 0};
       button.onclick = () => toggleDeck(state);
       decks.push(state);
       checks.push(() => checkDeck(state));

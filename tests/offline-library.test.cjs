@@ -254,6 +254,55 @@ test('a failed or timed-out image retries twice, is counted as failed, and the r
   assert.equal(buttonOf(row).textContent, '已下载');
 });
 
+test('a pending readiness scan never takes a download slot', async () => {
+  // 300 files split into five 64-file CHECK_ART_BATCH buckets plus one more
+  // from the second group: enough to fill all six shared slots when checks
+  // and downloads share one pool.
+  const manifest = [groupOf('a', '测试甲', 300), groupOf('b', '测试乙', 1)];
+  const {controller, state} = makeController();
+  const post = controller.postMessage.bind(controller);
+  let batches = 0;
+  controller.postMessage = (message, ports) => {
+    if (message.type === 'CHECK_ART_BATCH') { batches++; return; } // leave the scan pending
+    return post(message, ports);
+  };
+  const {entry, rows} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 2 && batches >= 1);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  const row = rows.children[0];
+  buttonOf(row).click();
+  await waitFor(() => state.active > 0, 40); // downloads start while the scan is still pending
+  await waitFor(() => buttonOf(row).textContent === '已下载', 5000);
+});
+
+test('a failed attempt releases its slot during backoff so a queued image starts', async () => {
+  const manifest = [groupOf('a', '测试甲', 7)];
+  const {controller, state} = makeController();
+  state.rules.set('图片/测试甲/0.webp', 'fail');
+  for (let i = 1; i <= 5; i++) state.rules.set(`图片/测试甲/${i}.webp`, 'hang');
+  const order = [];
+  const post = controller.postMessage.bind(controller);
+  controller.postMessage = (message, ports) => {
+    if (message.type === 'CACHE_ART') order.push(message.url.split('/').pop());
+    return post(message, ports);
+  };
+  const {entry, rows} = boot(manifest, controller);
+  await entry.onclick();
+  await waitFor(() => rows.children.length === 1 && /已完成 \d+\/\d+/.test(statusOf(rows.children[0]).textContent));
+  const row = rows.children[0];
+  buttonOf(row).click();
+  await waitFor(() => /完成 1\/7/.test(statusOf(row).textContent), 5000);
+  const firstAttempt = order.indexOf('0.webp');
+  assert.ok(firstAttempt >= 0);
+  assert.ok(order.indexOf('6.webp') > firstAttempt, 'the queued image was tried after the first attempt');
+  assert.ok(order.indexOf('6.webp') < order.indexOf('0.webp', firstAttempt + 1),
+    'the queued image starts before the failed image is retried (slot is free during backoff)');
+  assert.equal(state.attempts.get('图片/测试甲/0.webp'), 3);
+  assert.equal(state.attempts.get('图片/测试甲/6.webp'), 1);
+  assert.equal(state.attempts.get('图片/测试甲/1.webp'), 3);
+});
+
 test('pausing one group and closing the dialog leaves another group running', async () => {
   const manifest = [groupOf('a', '测试甲', 20), groupOf('b', '测试乙', 20)];
   const {controller, state} = makeController();
