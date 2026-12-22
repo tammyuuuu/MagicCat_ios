@@ -29,7 +29,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 
   await page.goto(base+'xiaoliuren_ios.html?aspect=jade')
   await page.waitForSelector('#xiaoliurenBtn')
-  await page.waitForFunction(()=>document.querySelector('.xl-hero-art')?.complete)
   assert.equal(await page.locator('html').getAttribute('data-bird-theme'),'jade')
 
   const text=(await page.locator('body').innerText()).replace(/\s+/g,'')
@@ -37,7 +36,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.xl-title').innerText(),'玄武 · 小六壬')
   assert.equal(await page.locator('.xl-verse').innerText(),'洞察时运 · 趋吉避凶')
   assert.equal(await page.locator('#xiaoliurenQuestion').getAttribute('placeholder'),'请输入您想占卜的事情...')
-  assert.equal(await page.locator('.xl-hero-art').evaluate(img=>img.naturalWidth>0),true)
   assert.equal(await page.locator('.xl-method input[value="now"]').isChecked(),true)
   assert.equal(await page.locator('.xl-method input[value="time"]').isChecked(),false)
   assert.equal(await page.locator('#birdThemeToggle').isVisible(),true)
@@ -45,7 +43,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.world-switch--east').isVisible(),true)
 
   const deskBg=await page.locator('.desk').evaluate(el=>getComputedStyle(el).backgroundImage)
-  assert.ok(deskBg.includes('xiaoliuren-bg.webp'),'整页背景板')
+  assert.ok(decodeURIComponent(deskBg).includes('四象纯背景/玄武.webp'),'整页纯背景')
   assert.ok(!deskBg.includes('gradient'),'背景板不被渐变遮住')
   assert.deepEqual(await page.locator('.desk').boundingBox(),{x:0,y:0,width:393,height:852})
   assert.equal(await page.evaluate(()=>document.querySelector('.aux').scrollHeight),852)

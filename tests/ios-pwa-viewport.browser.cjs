@@ -19,7 +19,7 @@ const PAGES=[
 
 ;(async()=>{
  // Static guard: no viewport-relative dvh remains in the four-page layout stack.
- for(const file of ['phone.html','yaoqian.css','lingqi.css','xiaoliuren.css','qinglong_liuyao.css','bird_themes.css','bird_materials.css','world_switch.css','east_nav.css','top_nav.css','magic_archive_panel.css']){
+ for(const file of ['phone.html','yaoqian.css','lingqi.css','xiaoliuren.css','qinglong_liuyao.css','bird_themes.css','bird_materials.css','world_switch.css','east_nav.css','top_nav.css','magic_archive_panel.css','east_backdrop.css']){
   const text=fs.readFileSync(path.join(root,file),'utf8')
   assert.ok(!/\d+dvh\b/.test(text),`${file}: still uses dvh`)
  }
@@ -96,7 +96,7 @@ const PAGES=[
    assert.ok(safe.topInDesk,page.name+' safe-top covered by wallpaper')
    assert.ok(safe.docScroll<=safe.innerH+1,page.name+' safe mode no page scroll')
    assert.ok(safe.bottom<=safe.innerH-34+1,page.name+' bottom UI above home indicator: '+safe.bottom)
-   assert.ok(safe.scrollTop>0||page.name==='青龙·六爻',page.name+' safe mode scrolls to bottom')
+   assert.ok(safe.scrollH<=safe.clientH+1,page.name+' safe mode still fits 100vh')
    assert.equal(safe.scrollH-safe.scrollTop,safe.clientH,page.name+' scroll reaches bottom')
    await p.screenshot({path:path.join(out,page.name.replace(/[·]/g,'-')+'-safe.png')})
 

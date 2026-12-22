@@ -73,7 +73,7 @@ button {
 .stage-wrap{
   position:relative;width:100%;height:100vh;min-height:100vh;z-index:5;
 }
-.aux{height:100vh;min-height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(178,151,88,.3) transparent;padding:calc(50px + env(safe-area-inset-top)) 20px 120px;}
+.aux{display:flex;flex-direction:column;height:100vh;min-height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(178,151,88,.3) transparent;padding:calc(50px + env(safe-area-inset-top)) 20px 120px;}
 .aux::-webkit-scrollbar{width:4px}
 .aux::-webkit-scrollbar-thumb{background:rgba(178,151,88,.3);border-radius:2px}
 
@@ -408,6 +408,7 @@ body.chart-mode .main-stage{display:block;}
 <link rel="stylesheet" href="bird_materials.css">
 <link rel="stylesheet" href="east_nav.css"><link rel="stylesheet" href="top_nav.css">
 <link rel="stylesheet" href="qinglong_liuyao.css">
+<link rel="stylesheet" href="east_backdrop.css">
 </head>
 <body data-world="east">
 <script src="world_switch.js"></script>
@@ -419,9 +420,8 @@ body.chart-mode .main-stage{display:block;}
   <div class="stage-wrap">
     <!-- ===== 左：操作区 ===== -->
     <aside class="aux">
-      <!-- 青龙主题主视觉（仅 apricot 主题显示） -->
+      <!-- 青龙主题标题与副标题（仅 apricot 主题显示） -->
       <header class="ql-hero">
-        <img class="ql-hero-art" src="图片/玄鸟/qinglong_liuyao_hero.webp" width="867" height="742" alt="青龙盘绕，三枚铜钱悬于法阵之上，下承八卦台">
         <h1 class="ql-title">青龙 · 六爻</h1>
         <p class="ql-verse">观天地之变 · 知未来之机</p>
       </header>

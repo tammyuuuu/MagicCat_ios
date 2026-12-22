@@ -10,38 +10,17 @@ html[data-bird-theme="apricot"] .ql-hint { display: flex !important; }
 html[data-bird-theme="apricot"] .ql-label-apricot { display: inline !important; }
 html[data-bird-theme="apricot"] .ql-label-default { display: none !important; }
 
-html[data-bird-theme="apricot"] .desk {
-  background: #eef2e4 url("图片/玄鸟/qinglong_liuyao_bg.webp") center / cover no-repeat !important;
-}
-
-/* 成卦结果页仍用淡米白纸底压住整页山水，排盘文字才读得清（只收起卦首页展示全幅） */
-html[data-bird-theme="apricot"] body.chart-mode .desk {
-  background:
-    linear-gradient(rgba(248, 246, 232, .88), rgba(247, 247, 233, .9)),
-    url("图片/玄鸟/qinglong_liuyao_bg.webp") center / cover no-repeat !important;
-}
-
 html[data-bird-theme="apricot"] .aux {
-  padding: calc(44px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom) !important;
+  padding: calc(44px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom)) !important;
+}
+
+/* 成卦结果页：用纯色半透明阅读底保证排盘文字可读（不是渐变，也不改整页纯背景）。 */
+html[data-bird-theme="apricot"] body.chart-mode .main-stage {
+  background-color: rgba(248, 246, 232, .9);
 }
 
 /* ---------- 主视觉 ---------- */
-html[data-bird-theme="apricot"] .ql-hero { position: relative !important; text-align: center !important; }
-
-html[data-bird-theme="apricot"] .ql-hero-art {
-  display: block !important;
-  width: 100% !important;
-  height: 305px !important;
-  object-fit: cover !important;
-  object-position: center top !important;
-  pointer-events: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  -webkit-mask-image:
-    linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 24px), transparent 100%) !important;
-  mask-image:
-    linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 24px), transparent 100%) !important;
-}
+html[data-bird-theme="apricot"] .ql-hero { position: relative !important; text-align: center !important; margin-top: auto !important; }
 
 html[data-bird-theme="apricot"] .ql-title {
   position: relative !important;

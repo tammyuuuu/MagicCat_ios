@@ -29,7 +29,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 
   await page.goto(base+'lingqi_ios.html?aspect=paper')
   await page.waitForSelector('#lingqiBtn')
-  await page.waitForFunction(()=>document.querySelector('.lq-hero-art')?.complete)
   assert.equal(await page.locator('html').getAttribute('data-bird-theme'),'paper')
 
   const text=(await page.locator('body').innerText()).replace(/\s+/g,'')
@@ -37,7 +36,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.lq-title').innerText(),'白虎 · 灵棋')
   assert.equal(await page.locator('.lq-verse').innerText(),'运筹帷幄 · 决断吉凶')
   assert.equal(await page.locator('#lingqiQuestion').getAttribute('placeholder'),'请输入您想占卜的事情...')
-  assert.equal(await page.locator('.lq-hero-art').evaluate(img=>img.naturalWidth>0),true)
   assert.equal(await page.locator('.lq-method input[value="lingqi"]').isChecked(),true)
   assert.equal(await page.locator('.lq-method input[value="board"]').isChecked(),false)
   assert.equal(await page.locator('#birdThemeToggle').isVisible(),true)
@@ -45,7 +43,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.world-switch--east').isVisible(),true)
 
   const deskBg=await page.locator('.desk').evaluate(el=>getComputedStyle(el).backgroundImage)
-  assert.ok(deskBg.includes('lingqi-bg.webp'),'整页背景板')
+  assert.ok(decodeURIComponent(deskBg).includes('四象纯背景/白虎.webp'),'整页纯背景')
   assert.ok(!deskBg.includes('gradient'),'背景板不被渐变遮住')
   assert.deepEqual(await page.locator('.desk').boundingBox(),{x:0,y:0,width:393,height:852})
   assert.equal(await page.evaluate(()=>document.querySelector('.aux').scrollHeight),852)

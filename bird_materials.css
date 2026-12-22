@@ -93,7 +93,7 @@ html[data-bird-theme="apricot"] body .coin .face{filter:brightness(1.08);box-sha
 html[data-bird-theme="apricot"] body .records-pendant-qinglong{object-position:center top;}
 html[data-bird-theme="apricot"] body .records-pendant-qinglong{width:150px;height:230px;object-position:center top;}
 html[data-bird-theme="apricot"] body .records-pendant-qinglong{width:90px;height:138px;}
-html[data-bird-theme="apricot"] body :is(.desk,.rec-drawer){background-size:auto,640px 640px;background-position:0 0,0 0;background-origin:border-box;}
+html[data-bird-theme="apricot"] body .rec-drawer{background-size:auto,640px 640px;background-position:0 0,0 0;background-origin:border-box;}
 /* 手机卦录沿用原入口和点击范围，四象挂件替换竹册。 */
 html[data-bird-theme] .rec-prop .bamboo,html[data-bird-theme] .rec-prop .prop-tag{display:none}
 html[data-bird-theme] .rec-prop{left:16px;right:auto;top:auto;bottom:16px;transform:none;z-index:40}

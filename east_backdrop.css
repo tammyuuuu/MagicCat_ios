@@ -1,0 +1,31 @@
+/* ============================================================
+   玄鸟占卜桌 · 四象纯背景（四页共用的唯一外层背景容器 .desk）
+   素材来自 ios_design：整页 cover 铺满、居中、从顶到底连续，不叠渐变遮罩。
+   页面只在前景画顶部栏 / 标题 / 副标题 / 卡片 / 按钮 / 底部提示。
+   ============================================================ */
+
+html[data-bird-theme] .desk {
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+html[data-bird-theme="rouge"] .desk {
+  background-color: #f4e4cd;
+  background-image: url("图片/四象纯背景/朱雀.webp");
+}
+
+html[data-bird-theme="paper"] .desk {
+  background-color: #edf1ee;
+  background-image: url("图片/四象纯背景/白虎.webp");
+}
+
+html[data-bird-theme="jade"] .desk {
+  background-color: #0d1b29;
+  background-image: url("图片/四象纯背景/玄武.webp");
+}
+
+html[data-bird-theme="apricot"] .desk {
+  background-color: #eef2e4;
+  background-image: url("图片/四象纯背景/青龙.webp");
+}

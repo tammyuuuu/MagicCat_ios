@@ -29,7 +29,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 
   await page.goto(base+'bird_ios.html?aspect=apricot')
   await page.waitForSelector('#castBtn')
-  await page.waitForFunction(()=>document.querySelector('.ql-hero-art')?.complete)
   assert.equal(await page.locator('html').getAttribute('data-bird-theme'),'apricot')
 
   const text=await page.locator('body').innerText()
@@ -37,12 +36,11 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.ql-title').innerText(),'青龙 · 六爻')
   assert.equal(await page.locator('.ql-verse').innerText(),'观天地之变 · 知未来之机')
   assert.equal(await page.locator('#question').getAttribute('placeholder'),'请输入您想占卜的事情...')
-  assert.equal(await page.locator('.ql-hero-art').evaluate(img=>img.naturalWidth>0),true)
   assert.equal(await page.locator('.ql-label-apricot').isVisible(),true)
   assert.equal(await page.locator('.ql-label-default').isVisible(),false)
   assert.equal(await page.locator('.ql-method-label').isVisible(),false)
   const deskBg=await page.locator('.desk').evaluate(el=>getComputedStyle(el).backgroundImage)
-  assert.ok(deskBg.includes('qinglong_liuyao_bg.webp'),'整页背景板')
+  assert.ok(decodeURIComponent(deskBg).includes('四象纯背景/青龙.webp'),'整页纯背景')
   assert.ok(!deskBg.includes('gradient'),'背景板不被渐变遮住')
   assert.deepEqual(await page.locator('.desk').boundingBox(),{x:0,y:0,width:393,height:852})
 

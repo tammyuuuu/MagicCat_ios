@@ -29,7 +29,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 
   await page.goto(base+'yaoqian_ios.html?aspect=rouge')
   await page.waitForSelector('#yaoqianBtn')
-  await page.waitForFunction(()=>document.querySelector('.yq-hero-art')?.complete)
   assert.equal(await page.locator('html').getAttribute('data-bird-theme'),'rouge')
 
   const text=(await page.locator('body').innerText()).replace(/\s+/g,'')
@@ -37,7 +36,6 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.yq-title').innerText(),'朱雀 · 摇签')
   assert.equal(await page.locator('.yq-verse').innerText(),'摇签问卜 · 心诚则灵')
   assert.equal(await page.locator('#yaoqianQuestion').getAttribute('placeholder'),'请输入您想占卜的事情...')
-  assert.equal(await page.locator('.yq-hero-art').evaluate(img=>img.naturalWidth>0),true)
   assert.equal(await page.locator('.yq-method input[value="dayan"]').isChecked(),true)
   assert.equal(await page.locator('.yq-method input[value="jian"]').isChecked(),false)
   assert.equal(await page.locator('#birdThemeToggle').isVisible(),true)
@@ -45,7 +43,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   assert.equal(await page.locator('.world-switch--east').isVisible(),true)
 
   const deskBg=await page.locator('.desk').evaluate(el=>getComputedStyle(el).backgroundImage)
-  assert.ok(deskBg.includes('yaoqian-bg.webp'),'整页背景板')
+  assert.ok(decodeURIComponent(deskBg).includes('四象纯背景/朱雀.webp'),'整页纯背景')
   assert.ok(!deskBg.includes('gradient'),'背景板不被渐变遮住')
   assert.deepEqual(await page.locator('.desk').boundingBox(),{x:0,y:0,width:393,height:852})
   assert.equal(await page.evaluate(()=>document.querySelector('.aux').scrollHeight),852)
