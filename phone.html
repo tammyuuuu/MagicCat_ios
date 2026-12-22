@@ -12,14 +12,14 @@
   <link rel="manifest" href="manifest.json">
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100vh; overflow: hidden; background: #dedbe8; }
-    #phoneShell { width: 100%; height: 100vh; overflow: hidden; }
-    iframe { display: block; width: min(100%, 430px); height: 100vh; margin: 0 auto; border: 0; background: #0d001a; box-shadow: 0 0 48px #51406318; }
+    html, body { margin: 0; width: 100%; height: 100vh; overflow: hidden; overscroll-behavior: none; background: #dedbe8; }
+    #phoneShell { width: 100%; height: 100vh; overflow: hidden; overscroll-behavior: none; }
+    iframe { display: block; width: min(100%, 430px); height: 100vh; margin: 0 auto; border: 0; overflow: hidden; overscroll-behavior: none; background: #0d001a; box-shadow: 0 0 48px #51406318; }
   </style>
 </head>
 <body>
   <div id="phoneShell">
-    <iframe id="phone" title="魔法猫手机页面" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+    <iframe id="phone" title="魔法猫手机页面" allow="clipboard-write; fullscreen" allowfullscreen scrolling="no"></iframe>
   </div>
   <script src="last_visit.js"></script>
   <script>

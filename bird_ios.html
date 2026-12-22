@@ -31,7 +31,7 @@
   --line:rgba(178,151,88,.28); --line-soft:rgba(178,151,88,.14);
 }
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;overflow:hidden}
+html,body{margin:0;width:100%;overflow:hidden;overscroll-behavior:none}
 html{height:100vh;min-height:100vh;background-color:var(--bg0);}
 body{height:100vh;min-height:100vh;font-family:"Noto Serif SC","Songti SC",serif;color:var(--ink);background:var(--bg0);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 [hidden]{display:none !important}
@@ -56,7 +56,7 @@ button {
 
 /* ---- 桌面背景：墨黑·黛青·深青绿 + 极淡云雷纹 ---- */
 .desk{
-  position:relative;width:100%;height:100vh;min-height:100vh;overflow:hidden;
+  position:relative;width:100%;height:100vh;min-height:100vh;overflow:hidden;overscroll-behavior:none;
   background:
     radial-gradient(ellipse at 58% 42%, rgba(42,78,68,.5), transparent 56%),
     linear-gradient(rgba(5,18,16,.5), rgba(2,10,9,.9)),
@@ -71,13 +71,14 @@ button {
 
 /* ---- 两页流程：第一页起卦表单 / 第二页结果（下滑出操作区） ---- */
 .stage-wrap{
-  position:relative;width:100%;height:100vh;min-height:100vh;z-index:5;
+  position:relative;width:100%;height:100vh;min-height:100vh;z-index:5;overflow:hidden;overscroll-behavior:none;
 }
-.aux{display:flex;flex-direction:column;height:100vh;min-height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(178,151,88,.3) transparent;padding:calc(50px + env(safe-area-inset-top)) 20px 120px;}
+.aux{display:flex;flex-direction:column;height:100vh;min-height:100vh;overflow:hidden;overscroll-behavior:none;scrollbar-width:thin;scrollbar-color:rgba(178,151,88,.3) transparent;padding:calc(50px + env(safe-area-inset-top)) 20px 120px;}
 .aux::-webkit-scrollbar{width:4px}
 .aux::-webkit-scrollbar-thumb{background:rgba(178,151,88,.3);border-radius:2px}
 
-.main-stage{display:none;height:100vh;min-height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(178,151,88,.3) transparent;padding:calc(50px + env(safe-area-inset-top)) 26px 120px;}
+.main-stage{display:none;height:100vh;min-height:100vh;overflow:hidden;overscroll-behavior:none;scrollbar-width:thin;scrollbar-color:rgba(178,151,88,.3) transparent;padding:calc(50px + env(safe-area-inset-top)) 26px 120px;}
+.aux.is-scrollable,.aux:focus-within,.main-stage.is-scrollable,.main-stage:focus-within{overflow-y:auto}
 .main-stage::-webkit-scrollbar{width:5px}
 .main-stage::-webkit-scrollbar-thumb{background:rgba(178,151,88,.3);border-radius:3px}
 body.chart-mode .aux{display:none;}
@@ -402,6 +403,7 @@ body.chart-mode .main-stage{display:block;}
 .east-nav-link.active{color:var(--gold-hi);border-color:var(--bronze);background:rgba(178,151,88,.12);}
 </style>
 <script src="pwa.js" defer></script>
+<script src="east_scroll_guard.js" defer></script>
 <link rel="stylesheet" href="bird_themes.css">
 <script src="east_nav.js"></script>
 <script src="bird_themes.js"></script>
