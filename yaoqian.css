@@ -4,10 +4,11 @@
    ============================================================ */
 
 * { box-sizing: border-box; }
-html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-html { height: 100dvh; }
+html, body { margin: 0; width: 100%; height: 100vh; overflow: hidden; }
+html { background-color: #f7e8d4; }
 body.yaoqian {
-  height: 100dvh;
+  height: 100vh;
+  min-height: 100vh;
   background: #f7e8d4;
   color: #5c301c;
   font-family: "Noto Serif SC", "Songti SC", STSong, "Source Han Serif SC", SimSun, serif;
@@ -21,13 +22,21 @@ body.yaoqian label:focus-within { outline: 2px solid #8e3118; outline-offset: 3p
 
 /* ---------- 整页背景：从顶到底连续铺满 ---------- */
 body.yaoqian .desk {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 100vh;
   z-index: 5;
-  background: #f4e4cd url("图片/朱雀摇签/yaoqian-bg.webp") center top / cover no-repeat;
+  overflow: hidden;
+  background-color: #f4e4cd;
+  background-image: url("图片/朱雀摇签/yaoqian-bg.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 body.yaoqian .aux {
-  height: 100%;
+  height: 100vh;
+  min-height: 100vh;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(173, 93, 55, .34) transparent;
@@ -305,6 +314,7 @@ body.yaoqian .yq-hint {
   justify-content: center;
   gap: 9px;
   margin: 8px auto 0;
+  padding-bottom: env(safe-area-inset-bottom);
   color: #5c3d28;
   font-size: clamp(12px, 3.6vw, 14px);
   letter-spacing: 1.5px;

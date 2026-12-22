@@ -24,7 +24,7 @@ body[data-world=east] :is(#wishPalette,#birdPalette):not([hidden]){
 
 body[data-world=east] :is(#wishPalette,#birdPalette):not([hidden]) {
   gap: 12px 8px;
-  max-height: calc(100dvh - 84px - env(safe-area-inset-top));
+  max-height: calc(100vh - 84px - env(safe-area-inset-top));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

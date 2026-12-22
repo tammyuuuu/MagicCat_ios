@@ -45,7 +45,7 @@
 .magic-review {
   margin: auto;
   width: min(400px, 91vw);
-  max-height: min(86dvh, 600px);
+  max-height: min(86vh, 600px);
   padding: 18px;
   box-sizing: border-box;
   overflow: auto;

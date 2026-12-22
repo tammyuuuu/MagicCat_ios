@@ -3,20 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#dedbe8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="魔法猫">
+  <meta name="theme-color" content="#0d001a">
   <title>魔法猫</title>
   <link rel="manifest" href="manifest.json">
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #dedbe8; }
-    iframe { display: block; width: min(100%, 430px); height: 100%; height: 100dvh; margin: 0 auto; border: 0; background: #0d001a; box-shadow: 0 0 48px #51406318; }
+    html, body { margin: 0; width: 100%; height: 100vh; overflow: hidden; background: #dedbe8; }
+    #phoneShell { width: 100%; height: 100vh; overflow: hidden; }
+    iframe { display: block; width: min(100%, 430px); height: 100vh; margin: 0 auto; border: 0; background: #0d001a; box-shadow: 0 0 48px #51406318; }
   </style>
 </head>
 <body>
-  <iframe id="phone" title="魔法猫手机页面" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+  <div id="phoneShell">
+    <iframe id="phone" title="魔法猫手机页面" allow="clipboard-write; fullscreen" allowfullscreen></iframe>
+  </div>
   <script src="last_visit.js"></script>
   <script>
     const frame = document.getElementById('phone');
+    // 外壳与内页的主题色保持一致（四页各按自己的底色设置 theme-color）。
+    frame.addEventListener('load', () => {
+      try {
+        const meta = frame.contentDocument?.querySelector('meta[name="theme-color"]');
+        if (meta?.content) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', meta.content);
+      } catch (_) {}
+    });
     // 六爻四页入口映射（四象 → 入口页）：朱雀 →「朱雀 · 摇签」，白虎 →「白虎 · 灵棋」，玄武 →「玄武 · 小六壬」；青龙仍为玄鸟占卜桌六爻。
     const ASPECT_ENTRY = {
       rouge: 'yaoqian_ios.html?aspect=rouge',

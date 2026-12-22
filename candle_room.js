@@ -307,6 +307,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let state, audio, timer, ending, target = -1;
   let quoteIndex = 0, quoteAt = 0, hidden = false;
+  let audioSessionType = null;
   const interval = 22000;
   const categoryOf = data => categories.includes(data.theme) ? data.theme : '全部';
 
@@ -633,9 +634,16 @@
   }
 
   // 本机生成柔和的滤波雨声。只在用户主动打开后运行。
+  function setAudioSession(type) {
+    try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
+  }
   function mute() {
     if (audio) audio.close();
     audio = null;
+    if (audioSessionType !== null) {
+      setAudioSession(audioSessionType);
+      audioSessionType = null;
+    }
     const control = find('[data-act=sound]');
     if (control) {
       control.textContent = '静音';
@@ -645,6 +653,10 @@
   async function sound(control) {
     if (audio) return mute();
     try {
+      if (navigator.audioSession) {
+        audioSessionType = navigator.audioSession.type || 'auto';
+        setAudioSession('playback');
+      }
       const Audio = window.AudioContext || window.webkitAudioContext;
       const context = new Audio();
       audio = context;
