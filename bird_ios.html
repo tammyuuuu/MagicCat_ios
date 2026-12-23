@@ -637,8 +637,26 @@ body.chart-mode .main-stage{display:block;}
   /* 铜钱落桌声 */
   let soundOn = (function () { try { return (localStorage.getItem('xuanniao_sound') || '1') === '1'; } catch (e) { return true; } })();
   let audioCtx = null;
+  let audioSessionType = null;
+  /* 以「媒体播放」音频会话播放：iOS 静音 / 勿扰模式下音效仍然可听。 */
+  function setPlaybackAudioSession() {
+    try {
+      if (!navigator.audioSession) return;
+      if (audioSessionType === null) audioSessionType = navigator.audioSession.type || 'auto';
+      navigator.audioSession.type = 'playback';
+    } catch (e) {}
+  }
+  function restoreAudioSession() {
+    try {
+      if (navigator.audioSession && audioSessionType !== null) {
+        navigator.audioSession.type = audioSessionType;
+        audioSessionType = null;
+      }
+    } catch (e) {}
+  }
   function clink() {
     if (!soundOn) return;
+    setPlaybackAudioSession();
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const t = audioCtx.currentTime;
@@ -656,6 +674,7 @@ body.chart-mode .main-stage{display:block;}
   /* 蓍草轻拂草束声（分二 / 挂一 / 揲四 / 归奇） */
   function rustle() {
     if (!soundOn) return;
+    setPlaybackAudioSession();
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       const t = audioCtx.currentTime;
@@ -1150,6 +1169,7 @@ body.chart-mode .main-stage{display:block;}
   els.soundBtn.addEventListener('click', function () {
     soundOn = !soundOn;
     try { localStorage.setItem('xuanniao_sound', soundOn ? '1' : '0'); } catch (e) {}
+    if (soundOn) setPlaybackAudioSession(); else restoreAudioSession();
     syncSoundBtn();
   });
   els.methodCoins.addEventListener('change', function () { method = 'coins'; els.timeFields.hidden = true; resetAll(); });
@@ -1171,6 +1191,7 @@ body.chart-mode .main-stage{display:block;}
     renderSingle();
     renderRecords();
     syncSoundBtn();
+    if (soundOn) setPlaybackAudioSession();
   })();
 })();
 </script>

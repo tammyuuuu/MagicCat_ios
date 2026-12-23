@@ -23,6 +23,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
  try{
  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
  await context.addInitScript(()=>{document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#pwaUpdateButton{display:none!important}';document.head.appendChild(s)},{once:true})})
+ await context.addInitScript(()=>{if(!navigator.audioSession)Object.defineProperty(navigator,'audioSession',{value:{type:'auto'},configurable:true})})
  const page=await context.newPage()
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept())
   page.setDefaultTimeout(8000)
@@ -50,16 +51,19 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   // 音效小钮：静音状态下也要看得见、读得出「静音」
   assert.equal(await page.locator('#soundBtn').isVisible(),true)
   assert.equal(await page.locator('#soundBtn').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.evaluate(()=>navigator.audioSession.type),'playback','静音/勿扰下也能出声：开声时用 playback 音频会话')
   await page.locator('#soundBtn').click();await page.waitForTimeout(80)
   assert.ok((await page.locator('#soundBtn').innerText()).includes('静音'),'静音状态要显示')
   assert.equal(await page.locator('#soundBtn').getAttribute('aria-pressed'),'false')
   assert.equal(await page.evaluate(()=>localStorage.getItem('xuanniao_sound')),'0')
+  assert.equal(await page.evaluate(()=>navigator.audioSession.type),'auto','静音时恢复原音频会话')
   await page.reload();await page.waitForSelector('#castBtn')
   assert.ok((await page.locator('#soundBtn').innerText()).includes('静音'),'刷新后静音状态也要显示')
   assert.equal(await page.locator('#soundBtn').isVisible(),true)
   await page.locator('#soundBtn').click();await page.waitForTimeout(80)
   assert.ok((await page.locator('#soundBtn').innerText()).includes('开'))
   assert.equal(await page.evaluate(()=>localStorage.getItem('xuanniao_sound')),'1')
+  assert.equal(await page.evaluate(()=>navigator.audioSession.type),'playback')
   console.log('PASS 六爻音效：静音状态可见、可切换、刷新保留')
 
   for(const [width,height] of [[375,667],[390,844],[430,932],[320,568]]){

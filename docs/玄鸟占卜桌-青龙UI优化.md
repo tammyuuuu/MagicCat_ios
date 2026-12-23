@@ -59,6 +59,7 @@
 
 [393×852 主屏](../output/qinglong-ui/qinglong-393.png) · [375](../output/qinglong-ui/qinglong-375.png) · [390](../output/qinglong-ui/qinglong-390.png) · [430](../output/qinglong-ui/qinglong-430.png) · [320](../output/qinglong-ui/qinglong-320.png) · [蓍草模式](../output/qinglong-ui/qinglong-yarrow.png) · [时间起卦](../output/qinglong-ui/qinglong-time.png) · [成卦结果](../output/qinglong-ui/qinglong-chart.png) · [四象面板](../output/qinglong-ui/qinglong-palette.png) · [优化前](../output/qinglong-ui/before-apricot.png) · [参考图](../output/qinglong-ui/reference.png)
 
-## 音效静音状态显示（2026-12-23）
+## iOS 静音 / 勿扰模式下六爻音效可听（2026-12-23）
 
-- 六爻首页的「♪ 音效」小钮在静音时也保持可见，状态文字由「关」改为「静音」，并补 `aria-pressed` / `aria-label` / `title` 说明；刷新后静音状态仍能显示，点击可切回「开」。
+- 六爻的铜钱声、蓍草声改用 `navigator.audioSession.type = 'playback'` 的媒体播放音频会话（Safari 16.4+ Audio Session API；无该 API 的平台静默跳过）。手机响铃/静音开关或勿扰模式下，音效仍会播放；点击静音时恢复原 audioSession.type。
+- 「♪ 音效」小钮静音时保持可见，状态文字由「关」改为「静音」，并补 `aria-pressed` / `aria-label` / `title` 说明；刷新后静音状态仍能显示，点击可切回「开」。
