@@ -1,4 +1,4 @@
-﻿# 玄鸟占卜桌 · 青龙（六爻）UI 优化
+# 玄鸟占卜桌 · 青龙（六爻）UI 优化
 
 ## 参考与入口
 
@@ -58,3 +58,7 @@
 ## 截图
 
 [393×852 主屏](../output/qinglong-ui/qinglong-393.png) · [375](../output/qinglong-ui/qinglong-375.png) · [390](../output/qinglong-ui/qinglong-390.png) · [430](../output/qinglong-ui/qinglong-430.png) · [320](../output/qinglong-ui/qinglong-320.png) · [蓍草模式](../output/qinglong-ui/qinglong-yarrow.png) · [时间起卦](../output/qinglong-ui/qinglong-time.png) · [成卦结果](../output/qinglong-ui/qinglong-chart.png) · [四象面板](../output/qinglong-ui/qinglong-palette.png) · [优化前](../output/qinglong-ui/before-apricot.png) · [参考图](../output/qinglong-ui/reference.png)
+
+## 音效静音状态显示（2026-12-23）
+
+- 六爻首页的「♪ 音效」小钮在静音时也保持可见，状态文字由「关」改为「静音」，并补 `aria-pressed` / `aria-label` / `title` 说明；刷新后静音状态仍能显示，点击可切回「开」。

@@ -47,6 +47,21 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   await page.screenshot({path:path.join(out,'qinglong-393.png')})
   console.log('PASS 393 青龙 hero, copy, aria')
 
+  // 音效小钮：静音状态下也要看得见、读得出「静音」
+  assert.equal(await page.locator('#soundBtn').isVisible(),true)
+  assert.equal(await page.locator('#soundBtn').getAttribute('aria-pressed'),'true')
+  await page.locator('#soundBtn').click();await page.waitForTimeout(80)
+  assert.ok((await page.locator('#soundBtn').innerText()).includes('静音'),'静音状态要显示')
+  assert.equal(await page.locator('#soundBtn').getAttribute('aria-pressed'),'false')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('xuanniao_sound')),'0')
+  await page.reload();await page.waitForSelector('#castBtn')
+  assert.ok((await page.locator('#soundBtn').innerText()).includes('静音'),'刷新后静音状态也要显示')
+  assert.equal(await page.locator('#soundBtn').isVisible(),true)
+  await page.locator('#soundBtn').click();await page.waitForTimeout(80)
+  assert.ok((await page.locator('#soundBtn').innerText()).includes('开'))
+  assert.equal(await page.evaluate(()=>localStorage.getItem('xuanniao_sound')),'1')
+  console.log('PASS 六爻音效：静音状态可见、可切换、刷新保留')
+
   for(const [width,height] of [[375,667],[390,844],[430,932],[320,568]]){
    await page.setViewportSize({width,height})
    await page.waitForTimeout(200)

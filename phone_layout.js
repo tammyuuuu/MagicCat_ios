@@ -2,7 +2,7 @@
 (() => {
   if (MagicVisit.boot()) return;
   if (window.self !== window.top || window.innerWidth <= 600) {
-    if ((location.pathname.endsWith('/lingjing_ios.html') || location.pathname.endsWith('/lingpu_ios.html') || location.pathname.endsWith('/zhuque_ios.html')) && location.hash) {
+    if ((location.pathname.endsWith('/lingjing_ios.html') || location.pathname.endsWith('/lingpu_ios.html') || location.pathname.endsWith('/zhuque_ios.html') || location.pathname.endsWith('/yaoqian_ios.html') || location.pathname.endsWith('/lingqi_ios.html')) && location.hash) {
       const safe = MagicVisit.clean(location.href);
       if (safe && safe.hash !== location.hash) history.replaceState(history.state, '', safe.href);
     }

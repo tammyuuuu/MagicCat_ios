@@ -1,4 +1,4 @@
-/* 玄鸟占卜桌 · 白虎 · 灵棋 — 静态占位页：不改数据，不跳转灵棋内页。 */
+/* 玄鸟占卜桌 · 白虎 · 灵棋 — 四色羽翼面板（灵棋占卜流程由 lingqi_qian.js 渲染）。 */
 (() => {
   'use strict';
 
@@ -18,13 +18,5 @@
       location.href = EastNav.aspectPage(button.dataset.palette);
     });
 
-    /* 灵棋暂无内页：按钮只保留占位，不跳转、不起局。 */
-    const btn = document.getElementById('lingqiBtn');
-    if (btn) btn.addEventListener('click', () => {
-      btn.classList.remove('is-tapped');
-      void btn.offsetWidth;
-      btn.classList.add('is-tapped');
-    });
-    btn?.addEventListener('animationend', () => btn.classList.remove('is-tapped'));
   });
 })();

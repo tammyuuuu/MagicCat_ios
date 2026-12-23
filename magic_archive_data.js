@@ -1,7 +1,7 @@
 /* Persistent application keys, including retired versions still on installed devices. */
 const MagicArchiveData = (() => {
   const groups = {
-    '占卜记录': ['magiccat_records', 'xuanniao_records'],
+    '占卜记录': ['magiccat_records', 'xuanniao_records', 'zhuque_qian_records', 'lingqi_records', 'xiaoliuren_records'],
     '显化与仪式': ['manifest_records', 'manifest_wish_practices_v1', 'manifest_hidden_wishes_v1',
       'manifest_intention', 'manifest_mystic_v1', 'manifest_altar_mind_v1', 'magiccat_candle_room_v1',
       'magiccat_noir_selection_v1'],
@@ -16,7 +16,7 @@ const MagicArchiveData = (() => {
   const strings = new Set(['manifest_intention', 'magiccat_reading_theme', 'magiccat_lenormand_mode',
     'magicbird_theme', 'xuanniao_sound', 'qinglong_grass_watering_v1', 'qinglong_seed_variety_v1',
     'qinglong_garden_empty_v1']);
-  const lists = new Set(['magiccat_records', 'xuanniao_records', 'manifest_records', 'manifest_wish_practices_v1',
+  const lists = new Set(['magiccat_records', 'xuanniao_records', 'zhuque_qian_records', 'lingqi_records', 'xiaoliuren_records', 'manifest_records', 'manifest_wish_practices_v1',
     'manifest_hidden_wishes_v1', 'manifest_layouts_v1', 'magiccat_sanctum', 'zhudao_ting_wishes_v1',
     'qinglong_flower_harvests_v1']);
   const history = /^magiccat_(amber|noir)_history_v1:[\w:-]+$/;
@@ -72,6 +72,26 @@ const MagicArchiveData = (() => {
           for (const row of data) {
             if (row.hasMoving || row.moving != null) check(Array.isArray(row.moving));
             if (row.lines != null) check(Array.isArray(row.lines) && row.lines.every(n => [6, 7, 8, 9].includes(n)));
+          }
+        }
+        if (key === 'zhuque_qian_records') {
+          for (const row of data) {
+            check(row.id == null || token(String(row.id)));
+            check(row.system == null || ['guanyin', 'guandi', 'zhouyi'].includes(row.system));
+          }
+        }
+        if (key === 'lingqi_records') {
+          for (const row of data) {
+            check(row.id == null || token(String(row.id)));
+            check(row.counts == null || (Array.isArray(row.counts) && row.counts.length === 3 &&
+              row.counts.every(n => Number.isInteger(n) && n >= 0 && n <= 4)));
+          }
+        }
+        if (key === 'xiaoliuren_records') {
+          for (const row of data) {
+            check(row.id == null || token(String(row.id)));
+            check(row.finalId == null || ['daan', 'liulian', 'suxi', 'chikou', 'xiaoji', 'kongwang'].includes(row.finalId));
+            check(row.mode == null || ['now', 'set'].includes(row.mode));
           }
         }
         if (key === 'zhudao_ting_wishes_v1') {

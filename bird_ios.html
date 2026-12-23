@@ -679,7 +679,12 @@ body.chart-mode .main-stage{display:block;}
       src.start(t); src.stop(t + dur);
     } catch (e) {}
   }
-  function syncSoundBtn() { els.soundBtn.textContent = '♪ 音效 · ' + (soundOn ? '开' : '关'); }
+  function syncSoundBtn() {
+    els.soundBtn.textContent = '♪ 音效 · ' + (soundOn ? '开' : '静音');
+    els.soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    els.soundBtn.setAttribute('aria-label', soundOn ? '音效已开启，点击静音' : '音效已静音，点击开启');
+    els.soundBtn.title = soundOn ? '点击静音' : '点击开启音效';
+  }
 
   /* ============ 爻线（统一 YaoUI） ============ */
   function renderSingle() { els.hexSingle.innerHTML = YaoUI.stack(lines, { size: 'lg', showLabel: true }); }

@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="top_nav.css">
 <link rel="stylesheet" href="bird_themes.css">
 <link rel="stylesheet" href="yaoqian.css">
+<link rel="stylesheet" href="zhuque_qian.css">
 <link rel="stylesheet" href="magic_archive_panel.css">
 <link rel="stylesheet" href="east_backdrop.css">
 <script src="pwa.js" defer></script>
@@ -29,35 +30,7 @@
 <body class="yaoqian" data-world="east">
 <script src="world_switch.js"></script>
 <main class="desk">
-  <div class="aux">
-    <!-- 朱雀 · 摇签 标题与副标题（前景 UI） -->
-    <header class="yq-hero">
-      <h1 class="yq-title">朱雀 · 摇签</h1>
-      <p class="yq-verse">摇签问卜 · 心诚则灵</p>
-    </header>
-
-    <section class="yq-card" aria-label="摇签">
-      <div class="yq-section-label">选择签法</div>
-      <div class="yq-methods" role="radiogroup" aria-label="选择签法">
-        <label class="yq-method">
-          <input type="radio" name="yaoqian-method" value="dayan" checked>
-          <svg class="yq-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-4.2-2.7-6.1-4.3-8.3C13.5 5 13.2 3.4 13.6 2c-2.4 1.4-4 3.6-4 6 0 1.5.5 2.6 1.3 3.7.3-1.5 1.2-2.2 2-2.8-.6 2 .6 3 .6 4.7A2.6 2.6 0 0 1 11 16c-1.4 0-2.4-1.1-2.5-2.4C6.3 15 5 17 5 19a7 7 0 0 0 7 3Z" fill="currentColor"/></svg>
-          <span>大衍签法</span>
-        </label>
-        <label class="yq-method">
-          <input type="radio" name="yaoqian-method" value="jian">
-          <svg class="yq-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>
-          <span>简签</span>
-        </label>
-      </div>
-      <p class="yq-desc">大衍之数五十，其用四十有九。<br>以五十枝签，推演天地之数，问吉凶之事。</p>
-      <div class="yq-section-label yq-ask">所占之事</div>
-      <input type="text" id="yaoqianQuestion" class="yq-input" maxlength="40" placeholder="请输入您想占卜的事情..." aria-label="所占之事">
-    </section>
-
-    <button class="yq-main" id="yaoqianBtn" type="button">摇 签</button>
-    <div class="yq-hint"><span class="yq-hint-line" aria-hidden="true"></span><span class="yq-hint-mark" aria-hidden="true">!</span><span>摇动签筒，静待天意</span><span class="yq-hint-line" aria-hidden="true"></span></div>
-  </div>
+  <div class="aux" id="yaoqianScene"></div>
 </main>
 
 <!-- 东玄顶部导航 -->
@@ -74,6 +47,10 @@
 <script src="magic_backup.js"></script>
 <script src="magic_settings.js"></script>
 <script src="magic_archive_panel.js"></script>
+<script src="zhuque_qian_data_guanyin.js"></script>
+<script src="zhuque_qian_data_guandi.js"></script>
+<script src="zhuque_qian_data_zhouyi.js"></script>
+<script src="zhuque_qian.js"></script>
 <script src="yaoqian.js"></script>
 </body>
 </html>

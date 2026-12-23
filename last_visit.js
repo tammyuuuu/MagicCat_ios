@@ -11,8 +11,8 @@ var MagicVisit = (() => {
     'jing_ios.html': ['practice', 'timer', 'retreat', 'realm', 'journal'],
     'lingpu_ios.html': ['garden', 'dew', 'codex'],
     'zhuque_ios.html': ['talisman', 'altar', 'record'],
-    'yaoqian_ios.html': [],
-    'lingqi_ios.html': [],
+    'yaoqian_ios.html': ['pool', 'records', 'draw/guanyin', 'draw/guandi', 'draw/zhouyi'],
+    'lingqi_ios.html': ['draw', 'records'],
     'xiaoliuren_ios.html': []
   };
   const aspects = ['rouge', 'paper', 'apricot', 'jade'];
@@ -49,6 +49,13 @@ var MagicVisit = (() => {
         const hash = url.hash.slice(1);
         const safeView = pages[page].includes(hash) ? hash :
           ['edit', 'preview'].includes(hash) ? 'report' : hash.startsWith('detail:') ? 'book' : '';
+        route.searchParams.delete('view');
+        if (safeView) route.hash = safeView;
+      }
+      if (page === 'yaoqian_ios.html' || page === 'lingqi_ios.html') {
+        const hash = url.hash.slice(1);
+        const safeView = pages[page].includes(hash) ? hash :
+          /^(?:record|result)\/[\w-]+$/.test(hash) ? hash : '';
         route.searchParams.delete('view');
         if (safeView) route.hash = safeView;
       }

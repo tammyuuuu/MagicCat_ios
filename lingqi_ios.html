@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="top_nav.css">
 <link rel="stylesheet" href="bird_themes.css">
 <link rel="stylesheet" href="lingqi.css">
+<link rel="stylesheet" href="lingqi_qian.css">
 <link rel="stylesheet" href="magic_archive_panel.css">
 <link rel="stylesheet" href="east_backdrop.css">
 <script src="pwa.js" defer></script>
@@ -29,35 +30,7 @@
 <body class="lingqi" data-world="east">
 <script src="world_switch.js"></script>
 <main class="desk">
-  <div class="aux">
-    <!-- 白虎 · 灵棋 标题与副标题（前景 UI） -->
-    <header class="lq-hero">
-      <h1 class="lq-title">白虎 · 灵棋</h1>
-      <p class="lq-verse">运筹帷幄 · 决断吉凶</p>
-    </header>
-
-    <section class="lq-card" aria-label="灵棋">
-      <div class="lq-section-label">占卜方式</div>
-      <div class="lq-methods" role="radiogroup" aria-label="占卜方式">
-        <label class="lq-method">
-          <input type="radio" name="lingqi-method" value="lingqi" checked>
-          <svg class="lq-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="14.4" rx="7.2" ry="4.2" fill="currentColor" opacity=".28"/><ellipse cx="12" cy="12.3" rx="7.2" ry="4.5" fill="#fbf8ea" stroke="currentColor" stroke-width="1.4"/><ellipse cx="12" cy="12.3" rx="3.1" ry="1.9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
-          <span>灵棋占卜</span>
-        </label>
-        <label class="lq-method">
-          <input type="radio" name="lingqi-method" value="board">
-          <svg class="lq-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M3 14.5h18M9 3.5v17M15 3.5v17"/><circle cx="12" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
-          <span>棋盘推演</span>
-        </label>
-      </div>
-      <p class="lq-desc">以灵棋布局，推演吉凶，洞察先机。</p>
-      <div class="lq-section-label lq-ask">所占之事</div>
-      <input type="text" id="lingqiQuestion" class="lq-input" maxlength="40" placeholder="请输入您想占卜的事情..." aria-label="所占之事">
-    </section>
-
-    <button class="lq-main" id="lingqiBtn" type="button" aria-label="起卦">起 卦</button>
-    <div class="lq-hint"><span class="lq-hint-line" aria-hidden="true"></span><span class="lq-hint-mark" aria-hidden="true">!</span><span>静心凝神，方得良卦。</span><span class="lq-hint-line" aria-hidden="true"></span></div>
-  </div>
+  <div class="aux" id="lingqiScene"></div>
 </main>
 
 <!-- 东玄顶部导航 -->
@@ -74,6 +47,8 @@
 <script src="magic_backup.js"></script>
 <script src="magic_settings.js"></script>
 <script src="magic_archive_panel.js"></script>
+<script src="lingqi_qian_data.js"></script>
+<script src="lingqi_qian.js"></script>
 <script src="lingqi.js"></script>
 </body>
 </html>

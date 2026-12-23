@@ -19,7 +19,7 @@ const PAGES=[
 
 ;(async()=>{
  // Static guard: no viewport-relative dvh remains in the four-page layout stack.
- for(const file of ['phone.html','yaoqian.css','lingqi.css','xiaoliuren.css','qinglong_liuyao.css','bird_themes.css','bird_materials.css','world_switch.css','east_nav.css','top_nav.css','magic_archive_panel.css','east_backdrop.css']){
+ for(const file of ['phone.html','yaoqian.css','lingqi.css','xiaoliuren.css','xiaoliuren_qian.css','qinglong_liuyao.css','bird_themes.css','bird_materials.css','world_switch.css','east_nav.css','top_nav.css','magic_archive_panel.css','east_backdrop.css']){
   const text=fs.readFileSync(path.join(root,file),'utf8')
   assert.ok(!/\d+dvh\b/.test(text),`${file}: still uses dvh`)
  }

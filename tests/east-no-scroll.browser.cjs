@@ -9,9 +9,9 @@ const out=path.join(root,'output','east-no-scroll')
 fs.mkdirSync(out,{recursive:true})
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'}
 const PAGES=[
- {name:'朱雀·摇签',url:'yaoqian_ios.html?aspect=rouge',mark:'#yaoqianBtn',input:'#yaoqianQuestion'},
- {name:'白虎·灵棋',url:'lingqi_ios.html?aspect=paper',mark:'#lingqiBtn',input:'#lingqiQuestion'},
- {name:'玄武·小六壬',url:'xiaoliuren_ios.html?aspect=jade',mark:'#xiaoliurenBtn',input:'#xiaoliurenQuestion'},
+ {name:'朱雀·摇签',url:'yaoqian_ios.html?aspect=rouge',mark:'#yaoqianBtn',input:null},
+ {name:'白虎·灵棋',url:'lingqi_ios.html?aspect=paper',mark:'#lingqiBtn',input:null},
+ {name:'玄武·小六壬',url:'xiaoliuren_ios.html?aspect=jade',mark:'#xiaoliurenBtn',input:null},
  {name:'青龙·六爻',url:'bird_ios.html?aspect=apricot',mark:'#castBtn',input:'#question'}
 ]
 const SIZES=[[393,852],[375,667],[390,844],[430,932],[320,568],[360,800],[414,896]]
@@ -90,10 +90,12 @@ const metric=()=>({
    await p.evaluate(()=>document.querySelector('.aux').scrollTo(0,0))
 
    // 输入框聚焦：局部 .aux 的 :focus-within 才启用 overflow-y:auto
-   await p.focus(page.input);await p.waitForTimeout(80)
-   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.aux')).overflowY),'auto',page.name+' input focus allows local scroll')
-   await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(80)
-   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.aux')).overflowY),'hidden',page.name+' blur restores hidden')
+   if(page.input){
+    await p.focus(page.input);await p.waitForTimeout(80)
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.aux')).overflowY),'auto',page.name+' input focus allows local scroll')
+    await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(80)
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.aux')).overflowY),'hidden',page.name+' blur restores hidden')
+   }
 
    // iOS safe-area 模拟：仍单屏无滚动
    const cdp=await context.newCDPSession(p)

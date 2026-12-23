@@ -1,4 +1,4 @@
-/* 玄鸟占卜桌 · 朱雀 · 摇签 — 静态占位页：不改数据，不跳转抽签内页。 */
+/* 玄鸟占卜桌 · 朱雀 · 摇签 — 本页的四色羽翼面板填充（摇签内容由 zhuque_qian.js 渲染）。 */
 (() => {
   'use strict';
 
@@ -17,14 +17,5 @@
       if (!button || button.dataset.palette === 'rouge') return;
       location.href = EastNav.aspectPage(button.dataset.palette);
     });
-
-    /* 摇签暂无内页：按钮只保留占位，不跳转、不抽签。 */
-    const btn = document.getElementById('yaoqianBtn');
-    if (btn) btn.addEventListener('click', () => {
-      btn.classList.remove('is-tapped');
-      void btn.offsetWidth;
-      btn.classList.add('is-tapped');
-    });
-    btn?.addEventListener('animationend', () => btn.classList.remove('is-tapped'));
   });
 })();
