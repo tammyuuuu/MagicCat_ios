@@ -322,11 +322,31 @@
   panel.setAttribute('aria-labelledby','cwTitle');
   const find = selector => room.querySelector(selector);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let state, audio, timer, ending, target = -1;
-  let quoteIndex = 0, quoteAt = 0, hidden = false;
+  let state, timer, ending, target = -1;
+  let quoteIndex = 0, quoteAt = 0, quoteMode = 'auto';
   let audioSessionType = null;
-  const interval = 22000;
+  let audio = null, soundState = 'off', lastRain = -1;
+  const rainTracks = ['音效/rain-white-noise.mp3','音效/rain-white-noise-2.mp3'];
+  const waveTrack = '音效/ocean-waves.mp3';
+  const interval = 8000;
   const categoryOf = data => categories.includes(data.theme) ? data.theme : '全部';
+  const quoteModeOrder = ['auto','manual','hidden'];
+  const quoteModeLabel = {auto:'自动',manual:'手动',hidden:'隐藏'};
+  const soundLabel = {off:'静音',rain:'雨声',waves:'海浪'};
+  const nextQuoteMode = mode => quoteModeOrder[(quoteModeOrder.indexOf(mode)+1)%quoteModeOrder.length];
+  function applyQuoteMode(mode) {
+    quoteMode = mode;
+    find('.cw-speech').hidden = mode==='hidden';
+    const button = find('[data-act=quote-mode]');
+    button.textContent = quoteModeLabel[mode];
+    button.setAttribute('aria-label', '字的显示方式：'+quoteModeLabel[mode]+'，点击切换');
+  }
+  function pickRain() {
+    let i = Math.floor(Math.random()*rainTracks.length);
+    if (rainTracks.length>1 && i===lastRain) i=(i+1)%rainTracks.length;
+    lastRain = i;
+    return rainTracks[i];
+  }
 
   function chooseTheme(theme) {
     if (theme===categoryOf(state)) return;
@@ -407,8 +427,8 @@
           <button class="cw-primary" data-act="start">点亮烛光</button>
         </section>
         <section class="cw-live">
-          <div class="cw-watch"><button data-act="sound" aria-label="环境音" aria-pressed="false">静音</button>
-          <time>00:00</time><button data-act="hide">藏字</button></div>
+          <div class="cw-watch"><button data-act="sound" aria-label="环境音：静音，点击切换" aria-pressed="false">静音</button>
+          <time>00:00</time><button data-act="quote-mode" aria-label="字的显示方式：自动，点击切换">自动</button></div>
           <button class="cw-primary" data-act="stop">结束陪伴</button>
           ${historyButton()}
         </section>
@@ -618,7 +638,7 @@
   }
   function rememberPosition() {
     try {
-      sessionStorage.setItem(key,JSON.stringify({id:state.session.id,quoteIndex,quoteAt,hidden}));
+      sessionStorage.setItem(key,JSON.stringify({id:state.session.id,quoteIndex,quoteAt,quoteMode}));
     } catch { /* 隐私模式下仍能正常播放 */ }
   }
   function resumeQuotes() {
@@ -626,14 +646,13 @@
     try { last = JSON.parse(sessionStorage.getItem(key)); } catch {}
     const same = last?.id===state.session.id;
     const time = same ? last.quoteAt : state.session.started;
-    hidden = same && last.hidden;
+    quoteMode = same && quoteModeLabel[last.quoteMode] ? last.quoteMode : same && last.hidden ? 'hidden' : 'auto';
     quoteIndex = same ? last.quoteIndex : 0;
     const elapsed = Math.max(0,Date.now()-time);
-    if (!hidden) quoteIndex += Math.floor(elapsed/interval);
+    if (quoteMode==='auto') quoteIndex += Math.floor(elapsed/interval);
     showQuote();
-    quoteAt -= elapsed%interval;
-    find('.cw-speech').hidden = hidden;
-    find('[data-act=hide]').textContent = hidden?'显字':'藏字';
+    if (quoteMode==='auto') quoteAt -= elapsed%interval;
+    applyQuoteMode(quoteMode);
   }
   function tick() {
     clearTimeout(timer);
@@ -643,57 +662,54 @@
     if (session.until && now>=session.until) return finish();
     const remaining = session.until?Math.ceil((session.until-now)/1000):Math.floor((now-session.started)/1000);
     find('time').textContent = format(Math.max(0,remaining));
-    if (!hidden && now-quoteAt>=interval) nextQuote();
-    else if (!hidden && !reduced.matches && now-quoteAt>=interval-1000) {
+    if (quoteMode==='auto' && now-quoteAt>=interval) nextQuote();
+    else if (quoteMode==='auto' && !reduced.matches && now-quoteAt>=interval-1000) {
       find('.cw-speech span').animate([{opacity:1},{opacity:0}],{duration:1000});
     }
     timer = setTimeout(tick,1000-(Math.max(0,now-session.started)%1000));
   }
 
-  // 本机生成柔和的滤波雨声。只在用户主动打开后运行。
+  // 用户提供的两段雨声随机取一、海浪声；单按钮循环：静音 → 雨声 → 海浪 → 静音（音源见 docs）。
   function setAudioSession(type) {
     try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
   }
-  function mute() {
-    if (audio) audio.close();
-    audio = null;
+  function setSoundControl(control) {
+    control.textContent = soundLabel[soundState];
+    control.setAttribute('aria-pressed', String(soundState !== 'off'));
+    control.setAttribute('aria-label', '环境音：'+soundLabel[soundState]+'，点击切换');
+  }
+  function stopAudio() {
+    if (audio) {
+      audio.pause();
+      audio = null;
+    }
     if (audioSessionType !== null) {
       setAudioSession(audioSessionType);
       audioSessionType = null;
     }
+  }
+  function mute() {
+    stopAudio();
+    soundState = 'off';
     const control = find('[data-act=sound]');
-    if (control) {
-      control.textContent = '静音';
-      control.setAttribute('aria-pressed','false');
-    }
+    if (control) setSoundControl(control);
   }
   async function sound(control) {
-    if (audio) return mute();
+    const next = soundState==='off' ? 'rain' : soundState==='rain' ? 'waves' : 'off';
+    stopAudio();
+    soundState = next;
+    setSoundControl(control);
+    if (next==='off') return;
     try {
       if (navigator.audioSession) {
         audioSessionType = navigator.audioSession.type || 'auto';
         setAudioSession('playback');
       }
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      const context = new Audio();
-      audio = context;
-      await context.resume();
-      if (audio!==context) return;
-      const buffer = context.createBuffer(1,context.sampleRate*6,context.sampleRate);
-      const channel = buffer.getChannelData(0);
-      for (let i=0;i<channel.length;i++) channel[i] = Math.random()*2-1;
-      const rain = context.createBufferSource();
-      rain.buffer = buffer;
-      rain.loop = true;
-      const tone = context.createBiquadFilter();
-      tone.frequency.value = 950;
-      const volume = context.createGain();
-      volume.gain.value = 0;
-      volume.gain.linearRampToValueAtTime(.12,context.currentTime+1.2);
-      rain.connect(tone).connect(volume).connect(context.destination);
-      rain.start();
-      control.textContent = '雨声';
-      control.setAttribute('aria-pressed','true');
+      const media = new Audio(next==='rain' ? pickRain() : waveTrack);
+      media.loop = true;
+      audio = media;
+      await media.play();
+      if (audio!==media) return;
     } catch {
       mute();
       showToast('当前设备暂时无法播放声音');
@@ -706,9 +722,7 @@
     ending = null;
     mute();
     room.dataset.mode = state.session?'lit':'pick';
-    hidden = false;
-    find('.cw-speech').hidden = false;
-    find('[data-act=hide]').textContent = '藏字';
+    applyQuoteMode('auto');
     if (!state.session) return selection();
     arrange(state.slots,true);
     resumeQuotes();
@@ -771,10 +785,8 @@
       case 'start': start(); break;
       case 'stop': finish(); break;
       case 'sound': sound(button); break;
-      case 'hide':
-        hidden = !hidden;
-        find('.cw-speech').hidden = hidden;
-        button.textContent = hidden?'显字':'藏字';
+      case 'quote-mode':
+        applyQuoteMode(nextQuoteMode(quoteMode));
         quoteAt = Date.now();
         rememberPosition();
         break;

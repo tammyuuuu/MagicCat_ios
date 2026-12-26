@@ -184,6 +184,7 @@ body[data-theme="dopamine"] #candleRoom {
   border:1.5px solid #a44969;background:#fff9f1;height:clamp(46px,7dvh,68px)}
 .cw-watch time {font:600 clamp(24px,7vw,36px) Georgia,serif;letter-spacing:.05em;font-variant-numeric:tabular-nums}
 #candleRoom .cw-watch button {min-height:44px;min-width:50px;font-size:15px}
+#candleRoom .cw-watch button[aria-pressed=true] {color:#c2255c;text-decoration:underline;text-underline-offset:4px}
 #candleRoom .cw-live .cw-history {width:49%;justify-content:center}
 [data-mode=ending] .cw-live {visibility:hidden}
 .cw-window,.cw-live {transition:opacity .5s}
